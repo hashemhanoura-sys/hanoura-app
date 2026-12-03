@@ -1,5 +1,8 @@
 {
   "name": "hanoura-kitchen",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./" }
+  "assets": {
+    "directory": "./"
+  },
+  "previews": {}
 }
