@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" sizes="180x180" href="/hanoura-touch-v2.png"><link rel="icon" href="hanoura-touch-v2.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-title" content="Hanoura"><meta name="theme-color" content="#eef1f0">
+<title>Hanoura Kitchen Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#17262b;--mute:#5d6f74;--main:#0f5c63;--on:#fff;--bad:#b3362b;--line:#d5dddc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a1d;--card:#1a272b;--ink:#e7efee;--mute:#9bb0b3;--main:#68c3c4;--on:#082427;--bad:#ff8d80;--line:#304347;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a1d;--card:#1a272b;--ink:#e7efee;--mute:#9bb0b3;--main:#68c3c4;--on:#082427;--bad:#ff8d80;--line:#304347;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,sans-serif}
+main{max-width:640px;margin:auto;padding:12px 14px 40px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+button,input,select{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
+button{cursor:pointer;white-space:nowrap}.on,.go{background:var(--main);color:var(--on);border-color:var(--main)}
+h1{font-size:24px;margin:8px 0}h2{font-size:18px;margin:18px 0 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px}
+small{display:block;color:var(--mute)}.bad{color:var(--bad);font-weight:800}
+form{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}form input,form select{flex:1;min-width:110px}form label{flex:1;min-width:130px;font-size:14px}label input,label select{display:block;width:100%}textarea{width:100%;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.big{font-size:26px;font-weight:800}
+</style><style>
+:root{--bg:#f2f7f6;--card:#fff;--ink:#0b2f35;--mute:#547178;--main:#0b4048;--on:#fff;--line:#dbe9e6;--acc:#35a886}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1a1d;--card:#12282d;--ink:#e6f2f0;--mute:#93b0b3;--main:#58c9a8;--on:#062621;--line:#234147;--bad:#ff8d80}}
+main{padding-bottom:120px}#logo{width:76px!important;border-radius:18px!important;box-shadow:0 4px 14px #0002}h1{text-align:center;font-size:21px}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav:empty{display:none}nav button{border:0;font-size:12px;min-width:76px;border-radius:14px;padding:4px 8px}nav button::before{content:attr(data-i);display:block;font-size:20px}
+h2{border-inline-start:4px solid var(--acc);padding-inline-start:8px}
+.row{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;box-shadow:0 2px 8px #0b40480d}
+button,input,select{min-height:40px;border-radius:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 12px}
+summary{cursor:pointer;padding:12px 0;font-weight:800;color:var(--main)}details form{margin:0 0 12px}
+body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:url(icon-512.png) center 45%/min(72vmin,440px) no-repeat;opacity:.07;mix-blend-mode:multiply}
+@media(prefers-color-scheme:dark){body::after{filter:invert(1);mix-blend-mode:screen;opacity:.06}}
+</style></head><body><main><img id="logo" src="icon-512.png" alt="" style="display:block;width:140px;margin:8px auto;border-radius:28px"><h1><bdi>Hanoura Kitchen Pro</bdi></h1><nav></nav><div id="v"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const init={stock:[],rec:[],buy:[],team:[],tasks:[],clean:[],temps:[],waste:[],made:[],used:[]};
+let D=JSON.parse(JSON.stringify(init)),tab=0,sel=0;
+
+const T=['الرئيسية','الوصفات والكوست','المخزون','المشتريات','الفريق','المهام','النظافة والسلامة','التقارير','استيراد Excel'];
+const e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const row=(a,b='',c='')=>`<div class="row"><div>${a}<small>${b}</small></div><div>${c}</div></div>`;
+const btn=(t,f)=>`<button onclick="${f}">${t}</button>`;
+const list=a=>a.join('')||row('لا توجد سجلات بعد','أضف أول سجل لتظهر هنا');
+const opt=a=>a.map((x,i)=>`<option value="${i}">${e(x.n)}</option>`).join('');
+const inp=(n,p,t='text')=>`<input name="${n}" placeholder="${p}" aria-label="${p}" type="${t}" ${t=='number'?'min="0.01" step="any"':''} required>`;
+const form=(f,h,l='إضافة')=>`<form onsubmit="event.preventDefault();A.${f}(Object.fromEntries(new FormData(this)));save()">${h}<button class="go">${l}</button></form>`;
+let CUR='MYR';
+const money=(x,d)=>new Intl.NumberFormat('en',{style:'currency',currency:CUR,...(d?{maximumFractionDigits:d}:{})}).format(x);
+const KG=['كغ','كجم','كغم','كيلو','كيلوغرام','كيلوجرام','kg'],LT=['لتر','ل','l','liter','litre'];
+const factor=(m,un)=>{if(!un||['وحدة المادة'].includes(un))return 1;const u=String(m&&m.u||'').trim().toLowerCase();
+if(['g','غ','غم','غرام','جرام'].includes(un))return KG.includes(u)?.001:['g','غ','غم','غرام','جرام'].includes(u)?1:0;
+if(['ml','مل','مليلتر'].includes(un))return LT.includes(u)?.001:['ml','مل','مليلتر'].includes(u)?1:0;
+return un.toLowerCase()==u?1:0};
+const amount=(q,u)=>{const x=String(u).trim().toLowerCase(),small=q<1&&(KG.includes(x)?'غرام':LT.includes(x)?'مليلتر':'');return small?+(q*1000).toFixed(2)+' '+small:+q.toFixed(3)+' '+e(u)};
+const gross=(q,l)=>q/(1-l/100);
+const item=i=>{if(typeof i!='string')return D.stock[i];const r=D.rec[i.slice(1)];return{n:r.n,u:r.u||'وحدة',p:total(r)/r.y}};
+const total=r=>r.ing.reduce((s,[i,q,l])=>s+item(i).p*gross(q,l),0);
+const key=v=>v[0]=='r'?v:+v;
+const ingOpts=()=>stockOpt()+(D.rec[sel].sub?'':D.rec.map((r,i)=>r.sub&&r.ing.length?`<option value="r${i}">${e(r.n)} (وصفة فرعية)</option>`:'').join(''));
+let msg='';
+async function imp(file){if(!file)return;try{
+const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+const read=name=>{const ws=wb.getWorksheet(name),out=[];if(ws)ws.eachRow((row,n)=>{if(n>1)out.push({n,v:i=>{let x=row.getCell(i).value;if(x instanceof Date)return x.toISOString().slice(0,10);if(x&&typeof x=='object')x=x.result??x.text??(x.richText||[]).map(t=>t.text).join('');return String(x??'').trim()}})});return out};
+const err=[];let m=0,k=0;
+read('المواد').forEach(({n,v})=>{const name=v(1),old=D.stock.find(s=>s.n==name),p=+v(3),q=v(4)?+v(4):old?old.q:0,min=v(5)?+v(5):old?old.min:0;if(!name||!v(2)||!(p>0&&q>=0&&min>=0)){err.push('المواد، صف '+n);return}const o={n:name,u:v(2),p,q,min,x:v(6)||(old?old.x:''),c:catKey(v(7))||(old?old.c:'')||'other'};old?Object.assign(old,o):D.stock.push(o);m++});
+const g=new Map();read('الوصفات').forEach(x=>{const name=x.v(1);if(name)g.set(name,[...(g.get(name)||[]),x])});
+[...g].sort((a,b)=>(b[1][0].v(2)=='فرعية')-(a[1][0].v(2)=='فرعية')).forEach(([name,rows])=>{const h=rows[0].v,type=h(2),sub=type=='فرعية',y=+h(3),price=+h(5)||0,target=+(h(6)||30),at=D.rec.findIndex(r=>r.n==name);
+let ok=(sub||type=='طبق'&&price>0&&target>0&&target<=100)&&y>0&&(at<0||!!D.rec[at].sub==sub);
+const ing=rows.map(({v})=>{let i=D.stock.findIndex(s=>s.n==v(7));if(i<0&&!sub){const j=D.rec.findIndex(r=>r.sub&&r.n==v(7)&&r.ing.length);if(j>=0)i='r'+j}const k=i===-1?0:factor(typeof i=='string'?{u:D.rec[i.slice(1)].u}:D.stock[i],v(11)),q=+v(8)*k,l=+v(9);if(i===-1||!(q>0&&l>=0&&l<100))ok=false;return[i,q,l]});
+if(!ok){err.push('الوصفة: '+name);return}const o={n:name,sub,y,u:h(4),price,target,s:h(10),c:h(12),ing};at<0?D.rec.push(o):D.rec[at]=o;k++});
+msg=`تم استيراد ${m} مادة و${k} وصفة.`+(err.length?' لم يُستورد (راجع البيانات): '+err.join('، '):'')+(m+k+err.length?'':' تأكد من اسمي الورقتين: المواد، الوصفات.')
+}catch(x){msg='تعذرت قراءة الملف. استخدم ملف Excel بصيغة xlsx.'}save()}
+const pct=r=>total(r)/r.y/r.price*100;
+const num=(n,p,v='',min=0.01,max='')=>`<label>${p}<input name="${n}" type="number" step="any" min="${min}" max="${max}" value="${v}" required></label>`;
+function recipes(){const r=D.rec[sel],c=total(r)/r.y,p=pct(r);
+return picker()
++`<h2>${e(r.n)}</h2>`+(r.sub?row('تكلفة الوحدة من الناتج','الناتج '+r.y+' '+e(r.u||'وحدة'),money(total(r)/r.y,4))+row('تكلفة الوصفة كاملة','',money(total(r))):r.ing.length?row('كوست الحصة',`الهدف ${r.target}٪`,`<span class="big ${p>r.target?'bad':''}">${p.toFixed(1)}٪</span>`)+row('تكلفة الوصفة كاملة',r.y+' حصص',money(total(r)))+row('تكلفة الحصة','',money(c))+row('ربح الحصة قبل المصاريف الأخرى','',money(r.price-c))+row('سعر البيع المقترح لتحقيق الهدف','',money(c*100/r.target)):'')
++'<h2>المكونات</h2>'+list(r.ing.map(([i,q,l],k)=>{const s=item(i);return row(`${e(s.n)} ${amount(q,s.u)} صافي`,`هالك ${l}٪، المطلوب ${amount(gross(q,l),s.u)}، التكلفة ${money(gross(q,l)*s.p)}`,btn('حذف',`A.cut(${k})`))}))
++form('ing',`<label>المكوّن<select name="i">${ingOpts()}</select></label>`+num('q','الكمية الصافية')+'<label>وحدة الكمية<select name="un"><option value="">وحدة المادة</option><option value="g">غرام</option><option value="ml">مليلتر</option></select></label>'+num('l','الهالك ٪',0,0,99)+'<output id="live" aria-live="polite" style="flex-basis:100%"></output>','إضافة مكوّن')
++(r.sub?form('edit',num('y','كمية الناتج',r.y),'حفظ الناتج'):'<h2>الحصص والسعر</h2>'+form('edit',num('y','عدد الحصص',r.y)+num('price','سعر بيع الحصة',r.price)+num('target','الكوست المستهدف ٪',r.target,1,100),'حفظ التعديل'))
++'<h2>طريقة التحضير</h2>'+form('method',`<textarea name="s" rows="4" aria-label="طريقة التحضير">${e(r.s)}</textarea>`,'حفظ الطريقة')
++(r.sub?'':'<h2>تسجيل طبخ</h2>'+form('cook',num('c','عدد مرات تحضير الوصفة',1),'تم الطبخ'))
++'<h2>تحديث سعر مكوّن</h2>'+form('price',`<label>المكوّن<select name="i">${stockOpt()}</select></label>`+num('p','سعر الوحدة الجديد'),'تحديث السعر')
++'<h2>وصفة جديدة</h2>'+form('recipe',inp('n','اسم الطبق')+catField('')+num('y','عدد الحصص')+num('price','سعر بيع الحصة')+num('target','الكوست المستهدف ٪',30,1,100),'إنشاء الوصفة')
++'<h2>وصفة فرعية جديدة (صوص أو مرق)</h2>'+form('subnew',inp('n','الاسم')+catField('')+num('y','كمية الناتج')+inp('u','وحدة الناتج، مثل لتر'),'إنشاء وصفة فرعية')}
+const now=()=>new Date().toLocaleString('ar',{dateStyle:'short',timeStyle:'short'});
+const low=()=>D.stock.filter(s=>s.q<=s.min);
+const sum=(a)=>Object.entries(a.reduce((o,x)=>(o[x.n]=(o[x.n]||0)+x.q,o),{})).map(([n,q])=>row(e(n),'',+q.toFixed(2)));
+const V=[
+()=>'<h2>أعلى الوصفات كوستاً</h2>'+topRec().map(([r,i])=>row(e(r.n),r.sub?'وصفة فرعية':r.ing.length?`الكوست ${pct(r).toFixed(1)}٪، الهدف ${r.target}٪`:'أضف المكونات',btn('فتح',`sel=${i};tab=1;draw()`))).join('')+'<h2>اليوم</h2>'+row('أصناف ناقصة',low().map(s=>e(s.n)).join('، '),`<span class="bad">${low().length}</span>`)+row('مهام متبقية','',D.tasks.filter(t=>!t.d).length)+row('بنود نظافة متبقية','',D.clean.filter(t=>!t.d).length),
+recipes,
+()=>list(D.stock.map((s,i)=>row(`${e(s.n)} <span class="${s.q<=s.min?'bad':''}">${+s.q.toFixed(3)} ${e(s.u)}</span>`,`الحد الأدنى ${s.min}، ينتهي ${e(s.x)}`,btn('طلب شراء',`A.need(${i})`))))+'<h2>صنف جديد</h2>'+form('item',inp('n','الاسم')+inp('q','الكمية','number')+inp('u','الوحدة')+inp('min','الحد الأدنى','number')+inp('p','سعر الوحدة','number')+inp('x','تاريخ الانتهاء','date')),
+()=>list(D.buy.map((b,i)=>row(`${e(D.stock[b.i].n)} ${b.q} ${e(D.stock[b.i].u)}`,'المورد: '+e(b.s),b.d?'مستلم ✓':btn('تأكيد الاستلام',`A.get(${i})`))))+form('buy',`<select name="i">${stockOpt()}</select>${inp('q','الكمية','number')}${inp('s','المورد')}`,'أمر شراء'),
+()=>list(D.team.map(m=>row(e(m.n),e(m.role),e(m.sh))))+form('member',inp('n','الاسم')+inp('role','الدور')+'<select name="sh"><option>صباحية</option><option>مسائية</option></select>'),
+()=>list(D.tasks.map((t,i)=>row(e(t.n),e(t.w),btn(t.d?'تمت ✓':'إنجاز',`A.tog('tasks',${i})`))))+form('task',inp('n','المهمة')+`<select name="w">${D.team.map(m=>`<option>${e(m.n)}</option>`).join('')}</select>`),
+()=>list(D.clean.map((t,i)=>row(e(t.n),'',btn(t.d?'تم ✓':'تأكيد',`A.tog('clean',${i})`))))+btn('بدء يوم جديد','A.day()')+'<h2>حرارة الثلاجات</h2>'+list(D.temps.map(t=>row(e(t.n),t.at,`<span class="${t.q>5?'bad':''}" dir="ltr">${t.q}°</span>`)))+form('temp',inp('n','الثلاجة')+'<input name="q" type="number" step="any" placeholder="الحرارة °م" aria-label="الحرارة" required>','تسجيل'),
+()=>'<h2>ما تم طبخه وإعداده</h2>'+list(D.made.map(m=>row(`${e(m.n)} × ${m.q}`,m.at)))+'<h2>الاستهلاك</h2>'+list(sum(D.used))+'<h2>الهدر</h2>'+list(D.waste.map(w=>row(`${e(w.n)} ${w.q}`,e(w.why)+'، '+w.at,'خسارة '+money(w.v))))+form('lose',`<select name="i">${stockOpt()}</select>${inp('q','الكمية المهدورة','number')}${inp('why','السبب')}`,'تسجيل هدر'),
+()=>'<h2>استيراد من Excel</h2>'+row('ملف xlsx بورقتين: المواد، الوصفات','استخدم القالب بنفس ترتيب الأعمدة. الاسم المطابق يُحدَّث.')+'<form><input type="file" accept=".xlsx" aria-label="ملف Excel" onchange="imp(this.files[0])"></form>'+(msg?row(e(msg)):'')
+];
+const A={
+cook(f){const r=D.rec[sel],c=+f.c;if(!r.ing.length){alert('أضف المكونات أولاً');return}const need={};const add=(k,v)=>need[k]=(need[k]||0)+v;r.ing.forEach(([k,q,l])=>{const g=gross(q,l)*c;if(typeof k=='string'){const s=D.rec[k.slice(1)];s.ing.forEach(([j,a,b])=>add(j,gross(a,b)*g/s.y))}else add(k,g)});const short=Object.keys(need).find(k=>D.stock[k].q<need[k]);if(short){alert('المخزون لا يكفي: '+D.stock[short].n);return}for(const k in need){const s=D.stock[k];s.q-=need[k];D.used.push({n:s.n+' ('+s.u+')',q:need[k]})}D.made.unshift({n:r.n,q:+(r.y*c).toFixed(2),at:now()});alert('سُجّل الطبخ وخُصم المخزون')},
+ing(f){const k=factor(item(key(f.i)),f.un);if(!k){alert('وحدة الكمية لا تناسب وحدة المادة');return}D.rec[sel].ing.push([key(f.i),+f.q*k,+f.l])},
+cut(k){D.rec[sel].ing.splice(k,1);save()},
+edit(f){for(const k in f)D.rec[sel][k]=+f[k]},
+method(f){D.rec[sel].s=f.s},
+price(f){D.stock[f.i].p=+f.p},
+item(f){D.stock.push({...f,q:+f.q,min:+f.min,p:+f.p})},
+need(i){const s=D.stock[i];D.buy.push({i,q:Math.max(s.min*2-s.q,1).toFixed(1)*1,s:'يحدد لاحقاً'});tab=3;save()},
+buy(f){D.buy.push({i:+f.i,q:+f.q,s:f.s})},
+get(i){const b=D.buy[i];b.d=true;D.stock[b.i].q+=b.q;save()},
+recipe(f){sel=D.rec.push({n:f.n,y:+f.y,price:+f.price,target:+f.target,s:'',c:(f.c||'').trim(),ing:[]})-1},
+subnew(f){sel=D.rec.push({n:f.n,sub:true,y:+f.y,u:f.u,price:0,target:30,s:'',c:(f.c||'').trim(),ing:[]})-1},
+member(f){D.team.push(f)},task(f){D.tasks.push({...f,d:false})},
+tog(k,i){D[k][i].d=!D[k][i].d;save()},
+day(){D.clean.forEach(c=>c.d=false);save()},
+temp(f){D.temps.unshift({n:f.n,q:+f.q,at:now()})},
+lose(f){const s=D.stock[f.i],q=+f.q;if(q>s.q){alert('الكمية أكبر من الموجود');return}s.q-=q;D.waste.unshift({n:s.n,q,why:f.why,v:q*s.p,at:now()})}
+};
+function live(){const o=document.getElementById('live');if(!o)return;const f=o.closest('form').elements,r=D.rec[sel],s=item(key(f.i.value)),q=+f.q.value*factor(item(key(f.i.value)),f.un.value),l=+f.l.value;if(!(q>0&&l>=0&&l<100)){o.innerHTML='اكتب الكمية ليظهر الكوست مباشرة';return}const line=gross(q,l)*s.p,c=(total(r)+line)/r.y,p=c/r.price*100;if(r.sub){o.innerHTML=`تكلفة هذا المكوّن ${money(line)}<br>تكلفة الوحدة من الناتج ${money(c,4)}`;return}o.innerHTML=`تكلفة هذا المكوّن ${money(line)}<br>تكلفة الحصة بعد إضافته ${money(c)}<br><span class="big ${p>r.target?'bad':''}">الكوست ${p.toFixed(1)}٪</span>`}
+document.addEventListener('input',live);
+function draw(){document.querySelector('nav').innerHTML=T.map((t,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};draw()">${t}</button>`).join('');document.getElementById('v').innerHTML=V[tab]();live()}
+
+// ضع هنا بيانات مشروعك من إعدادات Supabase (المفتاح العام فقط)
+const URL_='https://auudemajpdbbeykzuobd.supabase.co',KEY_='sb_publishable_1eoz514pjrJybFp433wUAw_A3_1jG1p';
+const sb=supabase.createClient(URL_,KEY_);
+let role='',snap={},ver={},busy=false;
+const can={cook:['stock','tasks','clean','temps','waste','made','used'],store:['stock','buy','waste','clean','temps']};
+const allow={chef:T.map((x,i)=>i),cook:[0,1,5,6,7],store:[0,2,3,6,7]};
+const full=recipes;
+V[1]=()=>{if(role=='chef')return D.rec.length?full():'<h2>وصفة جديدة</h2>'+form('recipe',inp('n','اسم الطبق')+num('y','عدد الحصص')+num('price','سعر البيع')+num('target','الكوست المستهدف ٪',30,1,100));
+const r=D.rec[sel];if(!r)return list([]);
+return picker()+`<h2>${e(r.n)}</h2>`+r.ing.map(([i,q,l])=>row(e(item(i).n),'',amount(gross(q,l),item(i).u))).join('')+row(e(r.s))+(r.sub?'':form('cook',num('c','عدد مرات التحضير',1),'تم الطبخ'))};
+const stockList=V[2];V[2]=()=>role=='chef'?stockList():stockList().replace(/<input name="p"[^>]*>/,'');
+const cursel=()=>'<h2>العملة</h2><select aria-label="العملة" onchange="CUR=this.value;save()">'+Intl.supportedValuesOf('currency').map(c=>`<option value="${c}" ${c==CUR?'selected':''}>${c} - ${new Intl.DisplayNames(LANG,{type:'currency'}).of(c)}</option>`).join('')+'</select>';
+const home=V[0];V[0]=()=>role=='chef'?home()+cursel():row('أصناف ناقصة',low().map(x=>e(x.n)).join('، '),low().length)+row('مهام متبقية','',D.tasks.filter(t=>!t.d).length);
+const stockView=V[3];V[3]=()=>D.stock.length?stockView():row('أضف مواد في المخزون أولاً');
+const reports=V[7];V[7]=()=>role=='chef'?reports():reports().replace(/خسارة [^<]*/g,'');
+let esel=0;
+const field=(n,p,v,t='text',req='required')=>`<label>${p}<input name="${n}" type="${t}" ${t=='number'?'step="any" min="0"':''} value="${e(v)}" ${req}></label>`;
+const stockBase=V[2];V[2]=()=>{if(role!='chef'||!D.stock.length)return stockBase();const x=D.stock[esel]||D.stock[esel=0];
+return stockBase()+'<h2>تعديل أو حذف مادة</h2><select aria-label="المادة" onchange="esel=+this.value;draw()">'+D.stock.map((m,i)=>`<option value="${i}" ${i==esel?'selected':''}>${e(m.n)}</option>`).join('')+'</select>'
++form('upstock',field('n','الاسم',x.n)+field('u','الوحدة',x.u)+field('q','الكمية',+x.q.toFixed(3),'number')+field('min','الحد الأدنى',x.min,'number')+field('p','سعر الوحدة',x.p,'number')+field('x','تاريخ الانتهاء',x.x||'','date',''),'حفظ المادة')+btn('حذف المادة','A.delstock()')};
+const recBase=V[1];V[1]=()=>recBase()+(role=='chef'&&D.rec[sel]?'<h2>اسم الوصفة وحذفها</h2>'+form('rename',field('n','الاسم',D.rec[sel].n)+catField(D.rec[sel].c||''),'حفظ')+btn('حذف الوصفة','A.delrec()'):'');
+const taken=(a,n,i)=>a.some((x,j)=>j!=i&&x.n==n.trim());
+A.upstock=f=>{const x=D.stock[esel];if(taken(D.stock,f.n,esel)){alert('الاسم مستخدم لمادة أخرى');return}const n=f.n.trim();D.waste.forEach(w=>{if(w.n==x.n)w.n=n});Object.assign(x,{n,u:f.u,q:+f.q,min:+f.min,p:+f.p,x:f.x})};
+A.rename=f=>{if(taken(D.rec,f.n,sel)){alert('الاسم مستخدم لوصفة أخرى');return}D.rec[sel].n=f.n.trim();D.rec[sel].c=(f.c||'').trim()};
+A.delstock=()=>{const i=esel,used=D.rec.filter(r=>r.ing.some(g=>g[0]===i)).map(r=>r.n);
+if(used.length){alert('لا يمكن الحذف. المادة مستخدمة في: '+used.join('، '));return}
+if(D.buy.some(b=>b.i==i&&!b.d)){alert('لا يمكن الحذف. يوجد أمر شراء لم يُستلم لهذه المادة');return}
+if(!confirm('حذف '+D.stock[i].n+' نهائياً مع أوامر شرائها السابقة؟'))return;
+D.stock.splice(i,1);D.buy=D.buy.filter(b=>b.i!=i);D.buy.forEach(b=>{if(b.i>i)b.i--});D.rec.forEach(r=>r.ing.forEach(g=>{if(typeof g[0]=='number'&&g[0]>i)g[0]--}));esel=0;save()};
+A.delrec=()=>{const k=sel,ref='r'+k,used=D.rec.filter(r=>r.ing.some(g=>g[0]===ref)).map(r=>r.n);
+if(used.length){alert('لا يمكن الحذف. الوصفة الفرعية مستخدمة في: '+used.join('، '));return}
+if(!confirm('حذف وصفة '+D.rec[k].n+' نهائياً؟'))return;
+D.rec.splice(k,1);D.rec.forEach(r=>r.ing.forEach(g=>{if(typeof g[0]=='string'&&+g[0].slice(1)>k)g[0]='r'+(g[0].slice(1)-1)}));sel=0;save()};
+const day=()=>new Date().toLocaleDateString('en-CA');
+['cook','lose'].forEach(n=>{const old=A[n];A[n]=f=>{const before=new Set([...D.made,...D.used,...D.waste]);old(f);[...D.made,...D.used,...D.waste].forEach(x=>{if(!before.has(x))x.d=day()})}});
+let mode='all',pick=day();
+const period=a=>a.filter(x=>mode=='all'||(x.d&&x.d.startsWith(mode=='day'?pick:pick.slice(0,7))));
+const totals=a=>Object.entries(period(a).reduce((o,x)=>(o[x.n]=(o[x.n]||0)+x.q,o),Object.create(null))).map(([n,q])=>[n,+q.toFixed(3)]);
+V[7]=()=>{const w=period(D.waste),chef=role=='chef';
+return '<form onsubmit="return false"><select aria-label="الفترة" onchange="mode=this.value;draw()">'+[['all','كل الفترات'],['day','يومي'],['month','شهري']].map(([v,t])=>`<option value="${v}" ${v==mode?'selected':''}>${t}</option>`).join('')+'</select>'
++(mode=='all'?'':`<input type="date" aria-label="التاريخ" value="${pick}" onchange="pick=this.value||day();draw()">`)+'</form>'
++'<h2>ما تم طبخه وإعداده</h2>'+list(totals(D.made).map(([n,q])=>row(e(n),'',q)))
++'<h2>الاستهلاك</h2>'+list(totals(D.used).map(([n,q])=>row(e(n),'',q)))
++'<h2>الهدر</h2>'+list(w.map(x=>row(`${e(x.n)} ${x.q}`,e(x.why)+'، '+e(x.at),chef?money(x.v):'')))+(chef?row('إجمالي خسارة الهدر','',money(w.reduce((a,x)=>a+x.v,0))):'')
++form('lose',`<select name="i">${stockOpt()}</select>${inp('q','الكمية المهدورة','number')}${inp('why','السبب')}`,'تسجيل هدر')+btn('تصدير الفترة إلى Excel','xport()')};
+async function xport(){const wb=new ExcelJS.Workbook(),chef=role=='chef';
+const add=(n,rows)=>{const ws=wb.addWorksheet(n,{views:[{rightToLeft:true}]});ws.addRows(rows);ws.getRow(1).font={bold:true};ws.columns.forEach(c=>c.width=22)};
+add('الإنتاج',[['الصنف','الكمية'],...totals(D.made)]);add('الاستهلاك',[['المادة','الكمية'],...totals(D.used)]);
+add('الهدر',[['المادة','الكمية','السبب','التاريخ',...(chef?['الخسارة '+CUR]:[])],...period(D.waste).map(x=>[x.n,x.q,x.why,x.d||x.at,...(chef?[+x.v.toFixed(3)]:[])])]);
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`hanoura-${mode=='all'?'all':mode=='day'?pick:pick.slice(0,7)}.xlsx`;a.click()}
+const acts=(k,i)=>btn('تعديل',`edit('${k}',${i})`)+btn('حذف',`del('${k}',${i})`);
+function edit(k,i){const x=D[k][i],ask=(p,v)=>(prompt(p,v)||'').trim();
+if(k=='buy'){const q=+ask('الكمية',x.q);if(!(q>0))return;const sp=ask('المورد',x.s);if(!sp)return;x.q=q;x.s=sp}
+else{const n=ask('الاسم',x.n);if(!n)return;if(k=='team'){const r=ask('الدور',x.role);if(!r)return;const sh=ask('المناوبة',x.sh);if(!sh)return;D.tasks.forEach(t=>{if(t.w==x.n)t.w=n});x.role=r;x.sh=sh}x.n=n}save()}
+function del(k,i){if(!confirm('تأكيد الحذف؟'))return;D[k].splice(i,1);save()}
+const buyBase=V[3];V[3]=()=>!D.stock.length?buyBase():list(D.buy.map((b,i)=>row(`${e(D.stock[b.i].n)} ${b.q} ${e(D.stock[b.i].u)}`,'المورد: '+e(b.s),b.d?'مستلم ✓':btn('تأكيد الاستلام',`A.get(${i})`)+acts('buy',i))))+form('buy',`<select name="i">${stockOpt()}</select>${inp('q','الكمية','number')}${inp('s','المورد')}`,'أمر شراء');
+V[4]=()=>list(D.team.map((m,i)=>row(e(m.n),e(m.role)+'، '+e(m.sh),acts('team',i))))+form('member',inp('n','الاسم')+inp('role','الدور')+'<select name="sh"><option>صباحية</option><option>مسائية</option></select>');
+V[5]=()=>list(D.tasks.map((t,i)=>row(e(t.n),e(t.w),btn(t.d?'تمت ✓':'إنجاز',`A.tog('tasks',${i})`)+acts('tasks',i))))+form('task',inp('n','المهمة')+`<select name="w">${D.team.map(m=>`<option>${e(m.n)}</option>`).join('')}</select>`);
+const LANG=(()=>{try{return localStorage.getItem('lang')||'ar'}catch(e){return 'ar'}})();
+const DICT={"بحث عن وصفة": "Search recipes", "بحث في المخزون": "Search inventory", "كل التصنيفات": "All categories", "الترتيب": "Sort", "الأعلى كوستاً": "Highest cost", "التصنيف": "Category", "أعلى الوصفات كوستاً": "Highest-cost recipes", "لا نتائج": "No results", "حفظ": "Save", "اللحوم": "Meat", "الخضار": "Vegetables","بنود إضافية":"Extra items","بدء أسبوع جديد":"Start new week","إضافة بند نظافة":"Add cleaning item","تعليمات التنفيذ":"Instructions","إضافة بند":"Add item","البند، مثل تعقيم الأسطح":"Item, e.g. sanitize surfaces","البند":"Item","الجرد": "Stocktake", "السجل": "Activity log", "المنصة": "Platform", "تنبيهات": "Alerts", "مسجل": "recorded", "اعتماد الجرد": "Confirm stocktake", "سُجّل الجرد، فروقات": "Stocktake saved, differences", "فرق جرد": "Stocktake difference", "منتهي الصلاحية": "Expired", "ينتهي قريباً": "Expires soon", "المتبقي": "Remaining", "حرارة مرتفعة": "High temperature", "لا توجد تنبيهات ✓": "No alerts ✓", "تنزيل نسخة للاستعادة": "Download restore file", "استعادة من نسخة": "Restore from file", "استبدال كل بيانات المطعم الحالية بهذه النسخة؟ لا يمكن التراجع": "Replace all current data with this file? This cannot be undone", "ملف النسخة غير صالح": "Invalid backup file", "تمت الاستعادة": "Restored", "تعديل": "Edited", "مستخدم": "users", "فعّال": "Active", "موقوف": "Suspended", "إيقاف": "Suspend", "تفعيل": "Activate", "مطعم جديد": "New restaurant", "اسم المطعم": "Restaurant name", "إنشاء المطعم": "Create restaurant", "ربط مستخدم بمطعم": "Assign user to restaurant", "ربط": "Assign", "تأكيد؟": "Confirm?", "تم الربط": "Assigned", "تم إنشاء المطعم": "Restaurant created", "تعذر تنفيذ العملية": "Operation failed", "تعذر تحميل السجل": "Could not load log", "تعذر تحميل بيانات المنصة": "Could not load platform data", "أنشئ حسابات جديدة في Supabase لتظهر هنا": "Create new accounts in Supabase to list them here", "حساب المطعم موقوف. تواصل مع الإدارة": "This restaurant account is suspended. Contact support", "المخزون": "Inventory", "الوصفات": "Recipes", "الأسعار": "Prices", "الإنتاج": "Production","تسجيل الخروج؟":"Log out?","حماية البيانات":"Data protection","تنزيل نسخة احتياطية":"Download backup","وحدة الكمية لا تناسب وحدة المادة":"Quantity unit does not match the item unit","وحدة الكمية":"Quantity unit","وحدة المادة":"Item unit","غرام":"g","مليلتر":"ml","الرئيسية": "Home", "الوصفات والكوست": "Recipes & cost", "المخزون": "Inventory", "المشتريات": "Purchases", "الفريق": "Team", "المهام": "Tasks", "النظافة والسلامة": "Hygiene & safety", "التقارير": "Reports", "استيراد Excel": "Import Excel", "المستخدمون": "Users", "تحديث": "Refresh", "خروج": "Log out", "تسجيل الدخول": "Sign in", "اسم المستخدم (بالإنكليزية)": "Username", "كلمة السر": "Password", "دخول": "Sign in", "كوست الوصفات": "Recipe costs", "اليوم": "Today", "أصناف ناقصة": "Low stock", "مهام متبقية": "Open tasks", "بنود نظافة متبقية": "Cleaning items left", "أضف المكونات": "Add ingredients", "فتح": "Open", "وصفة فرعية": "Sub-recipe", "العملة": "Currency", "كوست الحصة": "Portion cost %", "الهدف": "Target", "تكلفة الوصفة كاملة": "Total recipe cost", "تكلفة الحصة بعد إضافته": "Portion cost after adding", "تكلفة الحصة": "Cost per portion", "ربح الحصة قبل المصاريف الأخرى": "Portion profit before other expenses", "سعر البيع المقترح لتحقيق الهدف": "Suggested price for target", "تكلفة الوحدة من الناتج": "Cost per output unit", "الناتج": "Yield", "حصص": "portions", "المكونات": "Ingredients", "المكوّن": "Ingredient", "صافي": "net", "هالك": "Loss", "المطلوب": "Required", "التكلفة": "Cost", "حذف": "Delete", "تعديل": "Edit", "إضافة مكوّن": "Add ingredient", "الكمية الصافية": "Net quantity", "الهالك": "Loss", "اكتب الكمية ليظهر الكوست مباشرة": "Enter a quantity to see the cost", "تكلفة هذا المكوّن": "This ingredient costs", "الكوست المستهدف": "Target cost", "الكوست": "Cost", "الحصص والسعر": "Portions & price", "عدد الحصص": "Portions", "سعر بيع الحصة": "Selling price per portion", "سعر البيع": "Selling price", "حفظ التعديل": "Save changes", "كمية الناتج": "Yield quantity", "حفظ الناتج": "Save yield", "طريقة التحضير": "Method", "حفظ الطريقة": "Save method", "تسجيل طبخ": "Log cooking", "عدد مرات تحضير الوصفة": "Batches", "عدد مرات التحضير": "Batches", "تم الطبخ": "Cooked", "تحديث سعر مكوّن": "Update ingredient price", "سعر الوحدة الجديد": "New unit price", "تحديث السعر": "Update price", "وصفة جديدة": "New recipe", "اسم الطبق": "Dish name", "إنشاء الوصفة": "Create recipe", "وصفة فرعية جديدة (صوص أو مرق)": "New sub-recipe (sauce or stock)", "وحدة الناتج، مثل لتر": "Yield unit, e.g. litre", "إنشاء وصفة فرعية": "Create sub-recipe", "اسم الوصفة وحذفها": "Rename or delete recipe", "حفظ الاسم": "Save name", "حذف الوصفة": "Delete recipe", "الحد الأدنى": "Minimum", "ينتهي": "Expires", "طلب شراء": "Order", "صنف جديد": "New item", "الاسم": "Name", "الكمية": "Quantity", "الوحدة": "Unit", "سعر الوحدة": "Unit price", "تاريخ الانتهاء": "Expiry date", "إضافة": "Add", "تعديل أو حذف مادة": "Edit or delete item", "المادة": "Item", "حفظ المادة": "Save item", "حذف المادة": "Delete item", "أضف مواد في المخزون أولاً": "Add inventory items first", "المورد": "Supplier", "أمر شراء": "Purchase order", "تأكيد الاستلام": "Confirm receipt", "مستلم": "Received", "يحدد لاحقاً": "To be set", "الدور": "Position", "المناوبة": "Shift", "صباحية": "Morning", "مسائية": "Evening", "المهمة": "Task", "تمت": "Done", "إنجاز": "Complete", "تم": "Done", "تأكيد": "Confirm", "بدء يوم جديد": "Start new day", "حرارة الثلاجات": "Fridge temperatures", "الثلاجة": "Fridge", "الحرارة": "Temperature", "تسجيل": "Log", "كل الفترات": "All time", "يومي": "Daily", "شهري": "Monthly", "الفترة": "Period", "التاريخ": "Date", "ما تم طبخه وإعداده": "Cooked and prepared", "الاستهلاك": "Consumption", "الهدر": "Waste", "إجمالي خسارة الهدر": "Total waste loss", "خسارة": "Loss", "الكمية المهدورة": "Wasted quantity", "السبب": "Reason", "تسجيل هدر": "Log waste", "تصدير الفترة إلى Excel": "Export period to Excel", "لا توجد سجلات بعد": "No records yet", "أضف أول سجل لتظهر هنا": "Add the first record", "استيراد من Excel": "Import from Excel", "ملف xlsx بورقتين: المواد، الوصفات": "xlsx file with the two template sheets", "استخدم القالب بنفس ترتيب الأعمدة. الاسم المطابق يُحدَّث.": "Keep the template columns. Matching names are updated.", "الشيف": "Chef", "طاهٍ": "Cook", "مسؤول المخزن": "Storekeeper", "بدون صلاحية": "No access", "حسابك": "Your account", "تأكيد الحذف؟": "Confirm delete?", "تأكيد تغيير الصلاحية؟": "Change this role?", "تعذر تحميل المستخدمين": "Could not load users", "تعذر تغيير الصلاحية": "Could not change role", "المخزون لا يكفي": "Not enough stock", "أضف المكونات أولاً": "Add ingredients first", "سُجّل الطبخ وخُصم المخزون": "Cooking logged and stock deducted", "الكمية أكبر من الموجود": "Quantity exceeds stock", "لا يمكن الحذف. المادة مستخدمة في": "Cannot delete. Item is used in", "لا يمكن الحذف. يوجد أمر شراء لم يُستلم لهذه المادة": "Cannot delete. This item has a pending order", "لا يمكن الحذف. الوصفة الفرعية مستخدمة في": "Cannot delete. Sub-recipe is used in", "الاسم مستخدم لمادة أخرى": "Name already used", "الاسم مستخدم لوصفة أخرى": "Name already used", "حذف وصفة": "Delete recipe", "نهائياً مع أوامر شرائها السابقة؟": "and its past orders permanently?", "نهائياً؟": "permanently?", "لم يُحفظ التغيير. ربما عدّله زميل؛ حُدّثت البيانات، أعد المحاولة.": "Not saved. A colleague may have edited it, data refreshed, try again.", "انتظر اكتمال الحفظ ثم أعد المحاولة": "Wait for saving to finish, then retry", "تعذر تحميل البيانات": "Could not load data", "تعذر الدخول. تحقق من الاسم وكلمة السر": "Sign-in failed. Check username and password", "لا توجد صلاحية لهذا المستخدم": "This user has no access"};
+const RX=new RegExp('(^|[^ء-ي])('+Object.keys(DICT).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![ء-ي])','g');
+const tr=t=>LANG=='en'?String(t).replace(RX,(m,a,k)=>a+DICT[k]).replace(/٪/g,'%').replace(/،/g,','):t;
+function localize(el){el.querySelectorAll('option:not([value])').forEach(o=>o.value=o.textContent);
+const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(n.parentNode.tagName!='TEXTAREA'&&n.parentNode.id!='kname'){const t=tr(n.data);if(t!=n.data)n.data=t}
+el.querySelectorAll('[placeholder],[aria-label]').forEach(x=>['placeholder','aria-label'].forEach(a=>{if(x.hasAttribute(a))x.setAttribute(a,tr(x.getAttribute(a)))}))}
+const root=document.querySelector('main');
+if(LANG=='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';['alert','confirm','prompt'].forEach(f=>{const o=window[f].bind(window);window[f]=(m,...r)=>o(tr(m),...r)});new MutationObserver(()=>localize(root)).observe(root,{childList:true,subtree:true})}
+const lb=document.createElement('button');lb.textContent=LANG=='en'?'العربية':'English';lb.onclick=()=>{try{localStorage.setItem('lang',LANG=='en'?'ar':'en')}catch(e){}location.reload()};
+document.querySelector('h1').after(lb);
+let users=null;const ROLES=[['chef','الشيف'],['cook','طاهٍ'],['store','مسؤول المخزن'],['','بدون صلاحية']];
+T.push('المستخدمون');allow.chef.push(T.length-1);
+async function loadUsers(){const{data,error}=await sb.rpc('list_users');if(error){alert('تعذر تحميل المستخدمين');return}users=data;draw()}
+V[T.length-1]=()=>{if(!users){loadUsers();return ''}return users.map(u=>row(`<bdi>${e(u.name)}</bdi>`,'',u.role=='chef'?'الشيف':`<select aria-label="الدور" onchange="setRole('${u.id}',this.value)">${ROLES.slice(1).map(([v,t])=>`<option value="${v}" ${v==(u.role||'')?'selected':''}>${t}</option>`).join('')}</select>`)).join('')+btn('تحديث','users=null;draw()')};
+async function setRole(id,r){if(confirm('تأكيد تغيير الصلاحية؟')){const{error}=await sb.rpc('set_role',{target:id,new_role:r});if(error)alert('تعذر تغيير الصلاحية')}users=null;draw()}
+function draw(){if(!role)return;document.querySelector('nav').innerHTML=allow[role].map(i=>`<button class="${i==tab?'on':''}" onclick="tab=${i};draw()">${T[i]}</button>`).join('')+btn('تحديث','load()')+btn('خروج','out()');document.getElementById('v').innerHTML=V[tab]();live()}
+const omit=(o,k)=>Object.fromEntries(Object.entries(o).filter(([n])=>!k.includes(n)));
+const hidden={stock:['p'],rec:['price','target'],waste:['v']};
+const pack=k=>k=='prices'?{cur:CUR,s:D.stock.map(x=>x.p||0),r:D.rec.map(x=>[x.price||0,x.target||30])}:hidden[k]?D[k].map(x=>omit(x,hidden[k])):D[k];
+function merge(){const P=role=='chef'&&D.prices||{s:[],r:[]};CUR=P.cur||'MYR';
+D.stock.forEach((x,i)=>x.p=+P.s[i]||0);D.rec.forEach((x,i)=>{x.price=+(P.r[i]||[])[0]||0;x.target=+(P.r[i]||[])[1]||30});
+D.waste.forEach(w=>w.v=w.q*((D.stock.find(x=>x.n==w.n)||{}).p||0))}
+async function load(){const{data,error}=await sb.from('data').select();if(error){alert('تعذر تحميل البيانات');return}data.forEach(x=>{D[x.key]=x.value;ver[x.key]=x.version;});merge();data.forEach(x=>snap[x.key]=JSON.stringify(pack(x.key)));draw()}
+async function save(){if(busy){alert('انتظر اكتمال الحفظ ثم أعد المحاولة');return}busy=true;
+const ch=Object.keys(snap).filter(k=>JSON.stringify(pack(k))!=snap[k]&&(role=='chef'||can[role].includes(k))).map(k=>({key:k,value:pack(k),version:ver[k]}));
+if(ch.length){const{error}=await sb.rpc('save_data',{changes:ch});if(error)alert('لم يُحفظ التغيير. ربما عدّله زميل؛ حُدّثت البيانات، أعد المحاولة.')}
+await load();busy=false}
+async function start(){const{data:{user}}=await sb.auth.getUser();if(!user)return login();
+const{data}=await sb.from('members').select('role').eq('user_id',user.id).single();if(!data){await sb.auth.signOut();alert('لا توجد صلاحية لهذا المستخدم');return login()}role=data.role;tab=0;const{data:kn}=await sb.from('kitchens').select('name').limit(1);if(!kn||!kn[0]){await sb.auth.signOut();alert('حساب المطعم موقوف. تواصل مع الإدارة');return login()}const{data:ad}=await sb.rpc('is_admin');if(ad&&!allow[role].includes(12))allow[role].push(12);await load();if(ensureStd())await save();showName()}
+function login(){document.querySelector('nav').innerHTML='';document.getElementById('v').innerHTML='<h2>تسجيل الدخول</h2><form onsubmit="event.preventDefault();enter(this)">'+inp('u','اسم المستخدم (بالإنكليزية)')+inp('p','كلمة السر','password')+'<button class="go">دخول</button></form>'}
+async function enter(f){const{error}=await sb.auth.signInWithPassword({email:f.u.value.trim().toLowerCase()+'@hanoura.example.com',password:f.p.value});error?alert('تعذر الدخول. تحقق من الاسم وكلمة السر'):start()}
+async function out(){if(!confirm('تسجيل الخروج؟'))return;await sb.auth.signOut();location.reload()}
+const ICONS=['🏠','📖','📦','🛒','👥','✅','🧼','📊','📥','🔑'];
+function tidy(){const ids=allow[role]||[];document.querySelector('nav').querySelectorAll('button').forEach((b,n)=>{b.dataset.i=n<ids.length?ICONS[ids[n]]:n==ids.length?'🔄':'🚪';if(b.className=='on')b.scrollIntoView({inline:'center',block:'nearest'})});
+document.getElementById('v').querySelectorAll('form').forEach(f=>{const go=f.querySelector('button.go');if(!go||f.closest('details'))return;const d=document.createElement('details'),t=document.createElement('summary'),h=f.previousElementSibling;
+if(h&&h.tagName=='H2'){t.textContent=h.textContent;h.remove()}else t.textContent=go.textContent;d.open=!!f.querySelector('#live,[data-open]');f.before(d);d.append(t,f)})}
+const plainDraw=draw;draw=function(){plainDraw();if(role){tidy();if(document.getElementById('rl'))rfilter()}};
+async function backup(){const wb=new ExcelJS.Workbook();const add=(n,rows)=>{const ws=wb.addWorksheet(n,{views:[{rightToLeft:true}]});ws.addRows(rows);ws.getRow(1).font={bold:true};ws.columns.forEach(c=>c.width=20)};
+add('المواد',[['الاسم','الوحدة','سعر الوحدة','الكمية','الحد الأدنى','تاريخ الانتهاء','التصنيف'],...D.stock.map(x=>[x.n,x.u,x.p,x.q,x.min,x.x||'',catName(catOf(x))])]);
+add('الوصفات',[['الوصفة','النوع','الحصص أو الناتج','وحدة الناتج','سعر البيع','الكوست المستهدف','المكون','الكمية الصافية','الهالك','طريقة التحضير','وحدة الكمية','التصنيف'],...D.rec.flatMap(r=>(r.ing.length?r.ing:[null]).map((g,i)=>[r.n,...(i?['','','','','']:[r.sub?'فرعية':'طبق',r.y,r.u||'',r.price,r.target]),g?item(g[0]).n:'',g?g[1]:'',g?g[2]:'',i?'':r.s,'',i?'':(r.c||'')]))]);
+add('المشتريات',[['المادة','الكمية','المورد','مستلم'],...D.buy.map(b=>[D.stock[b.i].n,b.q,b.s,b.d?'نعم':'لا'])]);
+add('الفريق',[['الاسم','الدور','المناوبة'],...D.team.map(x=>[x.n,x.role,x.sh])]);
+add('المهام',[['المهمة','المسؤول','منجزة'],...D.tasks.map(x=>[x.n,x.w,x.d?'نعم':'لا'])]);
+add('النظافة',[['البند','منجز'],...D.clean.map(x=>[x.n,x.d?'نعم':'لا'])]);
+add('الحرارة',[['الثلاجة','الحرارة','الوقت'],...D.temps.map(x=>[x.n,x.q,x.d||x.at])]);
+add('الإنتاج',[['الصنف','الكمية','التاريخ'],...D.made.map(x=>[x.n,x.q,x.d||x.at])]);
+add('الاستهلاك',[['المادة','الكمية','التاريخ'],...D.used.map(x=>[x.n,x.q,x.d||''])]);
+add('الهدر',[['المادة','الكمية','السبب','التاريخ'],...D.waste.map(x=>[x.n,x.q,x.why,x.d||x.at])]);
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download='hanoura-backup-'+day()+'.xlsx';a.click()}
+const homeV=V[0];V[0]=()=>homeV()+(role=='chef'?'<h2>حماية البيانات</h2>'+btn('تنزيل نسخة احتياطية','backup()')+btn('تنزيل نسخة للاستعادة','backupJson()')+'<form onsubmit="return false"><label>استعادة من نسخة<input type="file" accept=".json" onchange="restore(this.files[0])"></label></form>':'');
+ICONS.push('🔢','🧾','🛡️');T.push('الجرد','السجل','المنصة');allow.chef.push(10,11);allow.store.push(10);
+const SEC={stock:'المخزون',rec:'الوصفات',buy:'المشتريات',team:'الفريق',tasks:'المهام',clean:'النظافة',temps:'الحرارة',waste:'الهدر',made:'الإنتاج',used:'الاستهلاك',prices:'الأسعار'};
+let aud=null,adm=null;
+V[10]=()=>D.stock.length?form('count',D.stock.map((x,i)=>[x,i]).sort((a,b)=>STK.findIndex(c=>c[0]==catOf(a[0]))-STK.findIndex(c=>c[0]==catOf(b[0]))).map(([x,i])=>`<label>${STK.find(c=>c[0]==catOf(x))[1]} ${e(x.n)} (${e(x.u)}) مسجل ${+x.q.toFixed(3)}<input name="c${i}" data-open type="number" step="any" min="0"></label>`).join(''),'اعتماد الجرد'):row('أضف مواد في المخزون أولاً');
+A.count=f=>{let n=0;D.stock.forEach((x,i)=>{const v=f['c'+i];if(v===''||v==null)return;const a=+v,d=a-x.q;if(Math.abs(d)<1e-9)return;n++;if(d<0)D.waste.unshift({n:x.n,q:+(-d).toFixed(3),why:'فرق جرد',v:-d*x.p,at:now(),d:day()});x.q=a});alert('سُجّل الجرد، فروقات: '+n)};
+async function loadAud(){const{data,error}=await sb.from('audit').select('*').order('id',{ascending:false}).limit(100);if(error){alert('تعذر تحميل السجل');return}aud=data;draw()}
+const nm=(a,t)=>a&&a.length?` ${t} ${a.slice(0,6).map(e).join('، ')}`:'';
+V[11]=()=>{if(!aud){loadAud();return ''}return list(aud.map(x=>row(`${e(SEC[x.key]||x.key)}، <bdi>${e(x.who)}</bdi>`,`${new Date(x.at).toLocaleString()}<br>`+(nm(x.added,'➕')+nm(x.changed,'✏️')+nm(x.removed,'➖')||'تعديل'))))+btn('تحديث','aud=null;draw()')};
+async function loadAdm(){const[a,b]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_free_users')]);if(a.error||b.error){alert('تعذر تحميل بيانات المنصة');return}adm={k:a.data,u:b.data};draw()}
+async function admDo(fn,args,ok){const{error}=await sb.rpc(fn,args);if(error)alert('تعذر تنفيذ العملية');else if(ok)alert(ok);adm=null;draw()}
+function admSet(id,f){if(confirm('تأكيد؟'))admDo('admin_set_active',{kid:id,flag:f})}
+V[12]=()=>{if(!adm){loadAdm();return ''}const o=a=>a.map(x=>`<option value="${x.id}">${e(x.name)}</option>`).join('');
+return list(adm.k.map(x=>row(e(x.name),`${x.members} مستخدم، ${x.active?'فعّال':'موقوف'}`,btn(x.active?'إيقاف':'تفعيل',`admSet('${x.id}',${!x.active})`))))
++(adm.u.length?'<h2>مطعم جديد</h2><form onsubmit="event.preventDefault();admDo(\'admin_create_kitchen\',{kname:this.n.value,chef:this.u.value},\'تم إنشاء المطعم\')">'+inp('n','اسم المطعم')+`<select name="u" aria-label="الشيف">${o(adm.u)}</select><button class="go">إنشاء المطعم</button></form>`
++'<h2>ربط مستخدم بمطعم</h2><form onsubmit="event.preventDefault();admDo(\'admin_assign\',{target:this.u.value,kid:this.k.value,r:this.r.value},\'تم الربط\')">'+`<select name="u" aria-label="المستخدم">${o(adm.u)}</select><select name="k" aria-label="المطعم">${o(adm.k)}</select><select name="r" aria-label="الدور"><option value="chef">الشيف</option><option value="cook">طاهٍ</option><option value="store">مسؤول المخزن</option></select><button class="go">ربط</button></form>`:row('أنشئ حسابات جديدة في Supabase لتظهر هنا'))+btn('تحديث','adm=null;draw()')};
+const alerts=()=>{const t=day(),w=new Date(Date.now()+7*864e5).toLocaleDateString('en-CA'),L=[],add=(a,b)=>L.push(row('⚠️ '+a,b));
+D.stock.filter(x=>x.x&&x.x<=w).forEach(x=>add(e(x.n),x.x<t?'منتهي الصلاحية':'ينتهي قريباً '+e(x.x)));
+low().forEach(x=>add(e(x.n),`المتبقي ${+x.q.toFixed(2)} ${e(x.u)}، الحد الأدنى ${x.min}`));
+if(role=='chef')D.rec.filter(r=>!r.sub&&r.ing.length&&r.price&&pct(r)>r.target).forEach(r=>add(e(r.n),`الكوست ${pct(r).toFixed(1)}٪ والهدف ${r.target}٪`));
+const last={};D.temps.forEach(x=>{if(!(x.n in last))last[x.n]=x});Object.values(last).filter(x=>x.q>5).forEach(x=>add(e(x.n),`حرارة مرتفعة ${x.q}°`));
+return '<h2>تنبيهات</h2>'+(L.join('')||row('لا توجد تنبيهات ✓'))};
+const home2=V[0];V[0]=()=>alerts()+home2();
+function backupJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,cur:CUR,data:D})],{type:'application/json'}));a.download='hanoura-full-'+day()+'.json';a.click()}
+async function restore(file){if(!file)return;try{const o=JSON.parse(await file.text()),d=o.data,K=['stock','rec','buy','team','tasks','clean','temps','waste','made','used'];
+if(!K.every(k=>Array.isArray(d[k])))throw 0;const ref=i=>typeof i=='string'?d.rec[+i.slice(1)]:d.stock[i];
+if(!d.stock.every(x=>x.n&&isFinite(x.q)&&isFinite(x.p))||!d.rec.every(r=>Array.isArray(r.ing)&&r.y>0&&r.ing.every(([i,q,l])=>ref(i)&&q>=0&&l>=0&&l<100)))throw 0;
+if(!confirm('استبدال كل بيانات المطعم الحالية بهذه النسخة؟ لا يمكن التراجع'))return;
+K.forEach(k=>D[k]=d[k]);CUR=o.cur||'MYR';sel=0;esel=0;await save();alert('تمت الاستعادة')}catch(x){alert('ملف النسخة غير صالح')}}
+const STD=Object.fromEntries([["o", "غسل اليدين وارتداء الزي النظيف", "اغسل يديك بالماء والصابون 20 ثانية على الأقل، وارتدِ زياً نظيفاً وغطاء الرأس، ولا مجوهرات أو ساعات.", "Wash hands and wear clean uniform", "Wash hands with soap and water for at least 20 seconds. Wear a clean uniform and hair covering. No jewelry or watches."], ["o", "فحص الحالة الصحية للعاملين", "لا يعمل من لديه قيء أو إسهال أو حمى أو التهاب حلق أو جرح مكشوف. أبلغ المسؤول فوراً.", "Check staff health", "Staff with vomiting, diarrhea, fever, sore throat or open wounds must not handle food. Report to the manager."], ["o", "تسجيل حرارة الثلاجات والمجمدات", "المبردات 5° أو أقل، والمجمدات -18° أو أقل. سجّل القراءة أدناه وأبلغ عن أي ارتفاع.", "Log fridge and freezer temperatures", "Fridges 5° or lower, freezers -18° or lower. Log the reading below and report any rise."], ["o", "فحص الواردات والتواريخ", "افحص تواريخ الصلاحية وسلامة التغليف وحرارة المنتجات المبردة عند الاستلام، وارفض التالف.", "Inspect deliveries and dates", "Check expiry dates, packaging and chilled-product temperature on delivery. Reject damaged goods."], ["o", "تعقيم أسطح التحضير وألواح التقطيع", "نظّف ثم عقّم الأسطح وألواح التقطيع والأدوات قبل البدء، بحسب تعليمات المعقم.", "Sanitize prep surfaces and boards", "Clean then sanitize surfaces, boards and tools before starting, following the sanitizer instructions."], ["o", "توفر مستلزمات النظافة", "تأكد من وجود صابون ومعقم يدين ومناشف ورقية وقفازات في كل محطة.", "Check hygiene supplies", "Make sure every station has soap, hand sanitizer, paper towels and gloves."], ["w", "فصل النيء عن الجاهز", "استخدم ألواحاً وأدوات منفصلة للحوم النيئة والخضار والأطعمة الجاهزة، ولا تخزن النيء فوق الجاهز.", "Separate raw from ready-to-eat", "Use separate boards and tools for raw meat, vegetables and ready food. Never store raw above ready-to-eat."], ["w", "قياس حرارة الطهي الداخلية", "اقرأ حرارة قلب الطعام بميزان نظيف: الدواجن والمفروم 75° على الأقل، وسجّل القراءة.", "Check core cooking temperature", "Probe the center of the food with a clean thermometer: poultry and minced meat at least 75°. Record it."], ["w", "حفظ الأطعمة الساخنة", "حافظ على حرارة الأطعمة الساخنة المعروضة 60° أو أعلى.", "Hold hot food safely", "Keep displayed hot food at 60° or above."], ["w", "حفظ الأطعمة الباردة", "أبقِ الأطعمة الباردة عند 5° أو أقل، ولا تتركها في حرارة الغرفة أكثر من ساعتين.", "Hold cold food safely", "Keep cold food at 5° or lower and never leave it at room temperature for more than two hours."], ["w", "تبريد المطبوخ بسرعة", "قسّم المطبوخ إلى أوعية ضحلة وبرّده بسرعة قبل التخزين، بحسب لوائح بلدك.", "Cool cooked food quickly", "Divide cooked food into shallow containers and chill quickly before storing, per your local regulations."], ["w", "وسم الأطعمة بالتاريخ", "اكتب اسم الصنف وتاريخ التحضير وتاريخ الصلاحية على كل وعاء، واستخدم الأقدم أولاً.", "Label food with dates", "Write the item name, prep date and expiry date on every container. Use oldest first."], ["w", "التعقيم بين النيء والمطبوخ", "نظّف وعقّم الأسطح والأدوات كلما انتقلت من النيء إلى الجاهز أو غيّرت نوع الطعام.", "Sanitize between raw and cooked", "Clean and sanitize surfaces and tools whenever you switch from raw to ready food."], ["w", "فحص تركيز المعقم", "افحص تركيز المعقم بشرائط الاختبار وفق تعليمات المنتج، وجدّد المحلول عند الحاجة.", "Test sanitizer strength", "Test sanitizer concentration with test strips as per the product instructions. Replace the solution when needed."], ["w", "إدارة النفايات", "أفرغ السلال الممتلئة أولاً بأول وأغلقها، واغسل يديك بعد لمس النفايات.", "Manage waste", "Empty full bins promptly and keep them covered. Wash hands after touching waste."], ["c", "تنظيف وتعقيم الأسطح والمعدات", "نظّف ثم عقّم أسطح العمل والمعدات والمقابض وأجهزة القياس.", "Clean and sanitize surfaces and equipment", "Clean then sanitize worktops, equipment, handles and probes."], ["c", "غسل الأواني والأدوات", "اغسل الأواني والأدوات بالماء الساخن والمنظف، وجففها هوائياً.", "Wash utensils and tools", "Wash utensils with hot water and detergent, then air dry."], ["c", "تنظيف الأرضيات والمصارف", "اكنس الأرضيات وامسحها ونظّف المصارف ومواضع تجمّع الفتات.", "Clean floors and drains", "Sweep and mop floors and clean drains and places where crumbs collect."], ["c", "تغطية الأطعمة وتخزينها", "غطّ كل الأطعمة وخزّنها في مكانها، النيء أسفل والجاهز أعلى، وتأكد من الوسم.", "Cover and store food", "Cover all food and store it in its place, raw below and ready above. Check labels."], ["c", "إخراج النفايات", "أخرج النفايات واغسل الحاويات وأعد وضع أكياس جديدة.", "Take out waste", "Take out the waste, wash the bins and fit fresh liners."], ["c", "إطفاء المعدات وإغلاق الغاز", "أطفئ المعدات وأغلق الغاز وتأكد من إغلاق الأبواب والثلاجات.", "Switch off equipment and gas", "Turn off equipment and gas, and make sure doors and fridges are closed."], ["c", "فحص آثار الآفات", "افحص وجود آثار قوارض أو حشرات، وأبلغ فوراً عن أي أثر.", "Check for pests", "Look for signs of rodents or insects and report anything at once."], ["k", "تنظيف عميق للثلاجات والمجمدات", "أفرغ وانظّف وعقّم الرفوف والجدران والحشوات، وتخلّص من المنتهي.", "Deep clean fridges and freezers", "Empty, clean and sanitize shelves, walls and seals. Discard expired items."], ["k", "تنظيف الشفاط ومرشحات الدهون", "نظّف مرشحات الدهون وسطح الشفاط من الشحوم المتراكمة.", "Clean hood and grease filters", "Clean grease filters and the hood surface of built-up grease."], ["k", "تنظيف المصافي وفتحات التصريف", "فكّ المصافي ونظّفها وعقّمها وتأكد من سلاسة التصريف.", "Clean strainers and drains", "Remove, clean and sanitize strainers and check drains flow freely."], ["k", "تنظيف عميق للأفران والشوايات", "أزل الشحوم والبقايا المحروقة من الأفران والشوايات والمقالي.", "Deep clean ovens and grills", "Remove grease and burnt residue from ovens, grills and fryers."], ["k", "معايرة موازين الحرارة", "تحقق من دقة الميزان في ماء مثلج، ويجب أن يقرأ قريباً من 0°.", "Calibrate thermometers", "Check accuracy in ice water, which should read close to 0°."], ["k", "فحص صندوق الإسعافات", "تأكد من اكتمال المحتويات وصلاحيتها، وأن الضمادات الزرقاء متوفرة.", "Check first-aid kit", "Make sure contents are complete and in date, including blue plasters."]].map((x,i)=>['s'+(i+1),x]));
+const CATS={o:['قبل بدء العمل','Before starting'],w:['أثناء العمل','During service'],c:['نهاية اليوم','End of day'],k:['أسبوعي','Weekly']};
+const loc=x=>LANG=='en'?[x[3],x[4]]:[x[1],x[2]];
+const isWeekly=t=>t.k&&STD[t.k]&&STD[t.k][0]=='k';
+function ensureStd(){let ch=false;Object.keys(STD).forEach(k=>{if(!D.clean.some(x=>x.k==k)){D.clean.push({k,n:STD[k][1],d:false});ch=true}});return ch}
+A.day=()=>{D.clean.forEach(c=>{if(!isWeekly(c))c.d=false});save()};
+A.week=()=>{D.clean.forEach(c=>{if(isWeekly(c))c.d=false});save()};
+V[6]=()=>{const idx=D.clean.map((t,i)=>[t,i]),ck=(t,i)=>btn(t.d?'تم ✓':'تأكيد',`A.tog('clean',${i})`);
+return row(LANG=='en'?'General checklist based on common food-safety practice. Follow your local authority rules and add what your kitchen needs.':'قائمة عامة مبنية على ممارسات سلامة الغذاء الشائعة. طبّق أنظمة الجهة الرقابية في بلدك وأضف ما يخص مطعمك.')
++['o','w','c','k'].map(c=>{const it=idx.filter(([t])=>t.k&&STD[t.k]&&STD[t.k][0]==c);return it.length?`<h2>${CATS[c][LANG=='en'?1:0]}</h2>`+it.map(([t,i])=>{const[n,ins]=loc(STD[t.k]);return row(e(n),e(ins),ck(t,i))}).join(''):''}).join('')
++(idx.some(([t])=>!t.k)?'<h2>بنود إضافية</h2>'+idx.filter(([t])=>!t.k).map(([t,i])=>row(e(t.n),e(t.i||''),ck(t,i)+(role=='chef'?btn('تعديل',`editClean(${i})`)+btn('حذف',`del('clean',${i})`):''))).join(''):'')
++btn('بدء يوم جديد','A.day()')+btn('بدء أسبوع جديد','A.week()')
++(role=='chef'?'<h2>إضافة بند نظافة</h2>'+form('cleanadd',inp('n','البند، مثل تعقيم الأسطح')+'<label>تعليمات التنفيذ<textarea name="i" rows="3" aria-label="تعليمات التنفيذ"></textarea></label>','إضافة بند'):'')
++'<h2>حرارة الثلاجات</h2>'+list(D.temps.map(t=>row(e(t.n),e(t.d||t.at),`<span class="${t.q>5?'bad':''}" dir="ltr">${t.q}°</span>`)))+form('temp',inp('n','الثلاجة')+'<input name="q" type="number" step="any" placeholder="الحرارة °م" aria-label="الحرارة" required>','تسجيل')};
+A.cleanadd=f=>{D.clean.push({n:f.n.trim(),i:(f.i||'').trim(),d:false})};
+{const t=A.temp;A.temp=f=>{t(f);D.temps[0].d=day()}}
+function editClean(i){const x=D.clean[i],n=(prompt('البند',x.n)||'').trim();if(!n)return;const t=prompt('تعليمات التنفيذ',x.i||'');if(t===null)return;x.n=n;x.i=t.trim();save()}
+const STK=[['meat','🥩','اللحوم','Meat'],['veg','🥬','الخضار والفواكه','Vegetables & fruit'],['dairy','🧀','الألبان والبيض','Dairy & eggs'],['dry','🌾','المواد الجافة والبهارات','Dry goods & spices'],['bev','🥤','المشروبات','Beverages'],['clean','🧴','المنظفات','Cleaning supplies'],['plastic','🥡','المواد البلاستيكية والتغليف','Plastics & packaging'],['other','📦','أخرى','Other']];
+const catOf=x=>STK.some(c=>c[0]==x.c)?x.c:'other';
+const catName=k=>{const c=STK.find(c=>c[0]==k)||STK[7];return LANG=='en'?c[3]:c[2]};
+const catKey=t=>{t=String(t||'').trim().toLowerCase();const c=STK.find(c=>c[0]==t||c[2]==t||c[3].toLowerCase()==t);return c?c[0]:''};
+const grp=()=>STK.map(c=>[c,D.stock.map((x,i)=>[x,i]).filter(([x])=>catOf(x)==c[0])]).filter(([c,it])=>it.length);
+const stockOpt=()=>grp().map(([c,it])=>`<optgroup label="${c[1]} ${catName(c[0])}">${it.map(([x,i])=>`<option value="${i}">${e(x.n)}</option>`).join('')}</optgroup>`).join('');
+const catSel=v=>`<label>التصنيف<select name="c">${STK.map(c=>`<option value="${c[0]}" ${c[0]==v?'selected':''}>${c[1]} ${catName(c[0])}</option>`).join('')}</select></label>`;
+function sfilter(v){v=v.trim().toLowerCase();document.querySelectorAll('.sgrp').forEach(g=>{let n=0;g.querySelectorAll('.srow').forEach(r=>{const ok=!v||r.dataset.s.includes(v);r.style.display=ok?'':'none';if(ok)n++});g.style.display=n?'':'none'})}
+V[2]=()=>{const chef=role=='chef';
+const r2=(x,i)=>`<div class="srow" data-s="${e(x.n.toLowerCase())}">`+row(`${e(x.n)} <span class="${x.q<=x.min?'bad':''}">${+x.q.toFixed(3)} ${e(x.u)}</span>`,`الحد الأدنى ${x.min}، ينتهي ${e(x.x||'-')}`,btn('طلب شراء',`A.need(${i})`))+'</div>';
+let h='<input id="sq" type="search" placeholder="بحث في المخزون" aria-label="بحث في المخزون" oninput="sfilter(this.value)" style="width:100%;margin:6px 0">'
++(grp().map(([c,it])=>`<div class="sgrp"><h2>${c[1]} ${catName(c[0])} (${it.length})</h2>${it.map(([x,i])=>r2(x,i)).join('')}</div>`).join('')||row('لا توجد سجلات بعد','أضف أول سجل لتظهر هنا'))
++'<h2>صنف جديد</h2>'+form('item',catSel('meat')+inp('n','الاسم')+inp('q','الكمية','number')+inp('u','الوحدة')+inp('min','الحد الأدنى','number')+(chef?inp('p','سعر الوحدة','number'):'')+field('x','تاريخ الانتهاء','','date',''));
+if(chef&&D.stock.length){const x=D.stock[esel]||D.stock[esel=0];
+h+='<h2>تعديل أو حذف مادة</h2><select aria-label="المادة" onchange="esel=+this.value;draw()">'+stockOpt().replace(`value="${esel}"`,`value="${esel}" selected`)+'</select>'
++form('upstock',catSel(catOf(x))+field('n','الاسم',x.n)+field('u','الوحدة',x.u)+field('q','الكمية',+x.q.toFixed(3),'number')+field('min','الحد الأدنى',x.min,'number')+field('p','سعر الوحدة',x.p,'number')+field('x','تاريخ الانتهاء',x.x||'','date',''),'حفظ المادة')+btn('حذف المادة','A.delstock()')}
+return h};
+A.upstock=f=>{const x=D.stock[esel];if(taken(D.stock,f.n,esel)){alert('الاسم مستخدم لمادة أخرى');return}const n=f.n.trim();D.waste.forEach(w=>{if(w.n==x.n)w.n=n});Object.assign(x,{n,u:f.u,q:+f.q,min:+f.min,p:+f.p,x:f.x,c:f.c})};
+{const ai=A.item;A.item=f=>{ai(f);const x=D.stock[D.stock.length-1];x.p=x.p||0;x.x=x.x||'';x.c=f.c||'other'}}
+let rq='',rcat='',rsort='n';
+const rcats=()=>[...new Set(D.rec.map(r=>(r.c||'').trim()).filter(Boolean))].sort();
+const catField=v=>`<label>التصنيف<input name="c" list="rcats" value="${e(v)}"></label><datalist id="rcats">${rcats().map(c=>`<option value="${e(c)}">`).join('')}</datalist>`;
+const topRec=()=>D.rec.map((r,i)=>[r,i]).filter(([r])=>!r.sub&&r.ing.length&&r.price).sort((a,b)=>pct(b[0])-pct(a[0])).slice(0,5);
+const picker=()=>`<input id="rq" type="search" placeholder="بحث عن وصفة" aria-label="بحث عن وصفة" value="${e(rq)}" oninput="rq=this.value;rfilter()" style="width:100%;margin:6px 0"><div style="display:flex;gap:6px"><select aria-label="التصنيف" onchange="rcat=this.value;rfilter()" style="flex:1"><option value="">كل التصنيفات</option>${rcats().map(c=>`<option value="${e(c)}" ${c==rcat?'selected':''}>${e(c)}</option>`).join('')}</select><select aria-label="الترتيب" onchange="rsort=this.value;rfilter()" style="flex:1"><option value="n" ${rsort=='n'?'selected':''}>الاسم</option><option value="c" ${rsort=='c'?'selected':''}>الأعلى كوستاً</option></select></div><div id="rl" style="display:flex;flex-wrap:wrap;max-height:170px;overflow:auto;margin:6px 0"></div>`;
+function rfilter(){const el=document.getElementById('rl');if(!el)return;const q=rq.trim().toLowerCase(),chef=role=='chef',cs=r=>chef&&!r.sub&&r.ing.length?pct(r):-1;
+const a=D.rec.map((r,i)=>[r,i]).filter(([r])=>(!rcat||(r.c||'')==rcat)&&(!q||r.n.toLowerCase().includes(q)));
+a.sort(rsort=='c'&&chef?(x,y)=>cs(y[0])-cs(x[0]):(x,y)=>x[0].n.localeCompare(y[0].n));
+el.innerHTML=(a.slice(0,40).map(([r,i])=>`<button class="${i==sel?'on':''}" onclick="sel=${i};draw()" style="margin:3px">${e(r.n)}${cs(r)>=0?' · '+cs(r).toFixed(0)+'٪':''}</button>`).join('')||'<small>لا نتائج</small>')+(a.length>40?`<small> +${a.length-40}</small>`:'')}
+async function showName(){const{data}=await sb.from('kitchens').select('name').limit(1);if(!data||!data[0])return;let k=document.getElementById('kname');
+if(!k){k=document.createElement('div');k.id='kname';k.style.cssText='text-align:center;font-size:20px;font-weight:800;color:var(--main);margin:2px 0 10px';document.querySelector('h1').after(k)}k.textContent=data[0].name;document.title=data[0].name+' | Hanoura'}
+start();
+</script></body></html>
