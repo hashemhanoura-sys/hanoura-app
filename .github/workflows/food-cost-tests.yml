@@ -14,8 +14,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout development branch
         uses: actions/checkout@v4
+        with:
+       ref: Feature/food-cost-v2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
