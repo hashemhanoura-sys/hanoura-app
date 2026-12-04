@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - Feature/food-cost-v2
+      - main
   pull_request:
     branches:
-      - Feature/food-cost-v2
+      - main
 
 jobs:
   test:
@@ -17,7 +17,7 @@ jobs:
       - name: Checkout development branch
         uses: actions/checkout@v4
         with:
-       ref: Feature/food-cost-v2
+          ref: Feature/food-cost-v2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
