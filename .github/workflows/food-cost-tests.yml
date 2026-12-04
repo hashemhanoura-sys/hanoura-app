@@ -1,0 +1,26 @@
+name: Hanoura Food Cost Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Feature/food-cost-v2
+  pull_request:
+    branches:
+      - Feature/food-cost-v2
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Food Cost tests
+        run: node food-cost-v2-staging/tests.js
