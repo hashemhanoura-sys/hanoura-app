@@ -1,7 +1,8 @@
 
-// Hanoura Kitchen Pro — Food Cost Engine v2.3
-// Exact decimal arithmetic using BigInt. No floating-point calculations.
+// Hanoura Kitchen Pro — Food Cost Engine v2.4
+// Exact decimal arithmetic using BigInt.
 // Internal precision: 12 decimal places.
+// No floating-point calculations for financial values.
 
 const SC = 12n;
 const S = 10n ** SC;
@@ -34,6 +35,10 @@ class N {
 
     if (typeof x === 'bigint') {
       return new N(x * S);
+    }
+
+    if (x === undefined || x === null || x === '') {
+      throw new Error('invalid number: ' + x);
     }
 
     const s = String(x).trim();
@@ -114,14 +119,26 @@ class N {
 const n = N.of;
 
 function positive(value, name) {
+  if (value === undefined || value === null || value === '') {
+    throw new Error(name + ' is required');
+  }
+
   const x = n(value);
-  if (!x.gt(0)) throw new Error(name + ' must be positive');
+
+  if (!x.gt(0)) {
+    throw new Error(name + ' must be positive');
+  }
+
   return x;
 }
 
 function nonNegative(value, name) {
   const x = n(value);
-  if (x.lt(0)) throw new Error(name + ' cannot be negative');
+
+  if (x.lt(0)) {
+    throw new Error(name + ' cannot be negative');
+  }
+
   return x;
 }
 
@@ -148,6 +165,7 @@ const COUNT = ['piece', 'pc', 'pack', 'carton', 'bottle', 'box'];
 function toBase(qty, unit, baseKind, density, conversionFactor) {
   const q = nonNegative(qty, 'quantity');
   unit = String(unit).toLowerCase();
+  baseKind = String(baseKind).toLowerCase();
 
   if (unit in MASS) {
     if (baseKind === 'g') {
@@ -179,7 +197,6 @@ function toBase(qty, unit, baseKind, density, conversionFactor) {
     return q.mul(positive(conversionFactor, 'conversion factor'));
   }
 
-  // Explicit package conversion to the item's chosen base unit.
   if (
     ['pack', 'carton', 'bottle', 'box'].includes(unit) &&
     ['g', 'ml', 'pc'].includes(baseKind)
@@ -215,7 +232,9 @@ function yieldPct(edible, purchased) {
   const e = nonNegative(edible, 'edible quantity');
   const p = positive(purchased, 'purchased quantity');
 
-  if (e.gt(p)) throw new Error('edible quantity exceeds purchased quantity');
+  if (e.gt(p)) {
+    throw new Error('edible quantity exceeds purchased quantity');
+  }
 
   return e.div(p).mul(100);
 }
@@ -232,7 +251,9 @@ function cookingYield(cooked, raw) {
   const c = nonNegative(cooked, 'cooked quantity');
   const r = positive(raw, 'raw quantity');
 
-  if (c.gt(r)) throw new Error('cooked quantity exceeds raw quantity');
+  if (c.gt(r)) {
+    throw new Error('cooked quantity exceeds raw quantity');
+  }
 
   return c.div(r).mul(100);
 }
@@ -314,7 +335,21 @@ function validateLine(line) {
     throw new Error('recipe line must contain exactly one item or sub-recipe');
   }
 
-  return positive(line.qty, 'recipe line quantity');
+  if (line.qty === undefined || line.qty === null || line.qty === '') {
+    throw new Error('recipe line quantity is required');
+  }
+
+  const qty = n(line.qty);
+
+  if (qty.lt(0)) {
+    throw new Error('negative recipe line quantity');
+  }
+
+  if (!qty.gt(0)) {
+    throw new Error('recipe line quantity must be positive');
+  }
+
+  return qty;
 }
 
 // Calculate total cost of one complete recipe batch.
