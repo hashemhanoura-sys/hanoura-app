@@ -57,15 +57,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-- name: Check V3 files
-  run: |
-    pwd
-    ls -la food-cost-v3
-    test -f food-cost-v3/costing-engine.js
 
-- name: Run JavaScript tests
-  working-directory: food-cost-v3
-  run: node tests.js
+      - name: Check V3 files
+        run: |
+          pwd
+          ls -la food-cost-v3
+          test -f food-cost-v3/costing-engine.js
+
+      - name: Run JavaScript tests
+        working-directory: food-cost-v3
+        run: node tests.js
 
       - name: Run PostgreSQL V3 tests
         run: bash food-cost-v3/tests/run_all.sh
