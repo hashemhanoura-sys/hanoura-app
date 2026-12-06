@@ -490,7 +490,7 @@ for each row execute function public.fc3_validate_receipt_line();
 -- ------------------------------------------------------------
 -- 17. Immutable posted receipts and receipt lines
 -- Receipt status changes to posted must be performed only by
--- fc3_post_receipt after movements are created (see Part B).
+-- a future secured posting RPC after movements are created.
 -- No client-controlled session variable is used as a bypass.
 -- ------------------------------------------------------------
 
@@ -521,7 +521,7 @@ begin
     end if;
 
     if old.status = 'draft' and new.status = 'posted' then
-      raise exception 'Receipts can only be posted through fc3_post_receipt';
+      raise exception 'Receipt posting RPC is not installed yet';
     end if;
 
     if old.status = 'cancelled' and new.status <> 'cancelled' then
@@ -557,7 +557,7 @@ for each row execute function public.fc3_protect_receipt();
 
 -- ------------------------------------------------------------
 -- 18. Protect inventory movements and operations
--- Reversal is performed only by fc3_reverse_operation, which creates
+-- Reversal is intentionally blocked until a secured reversal
 -- RPC creates compensating ledger movements atomically.
 -- ------------------------------------------------------------
 
@@ -599,7 +599,7 @@ for each row execute function public.fc3_protect_operations();
 
 -- ------------------------------------------------------------
 -- 19. Tenant read isolation and client privilege baseline
--- All direct client writes are denied. SECURITY DEFINER RPCs (Part B)
+-- All direct client writes are denied. Future SECURITY DEFINER RPCs
 -- will be the only approved write path after their own review/tests.
 -- ------------------------------------------------------------
 
@@ -2208,7 +2208,7 @@ create or replace function public.fc3_reverse_operation(
 ) returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   v_o public.fc3_operations%rowtype; v_items uuid[]; v_rev uuid; m record; v_line integer := 0;
-  v_unit numeric; v_purchase uuid; v_existing uuid;
+  v_unit numeric; v_val numeric; v_purchase uuid; v_existing uuid;
 begin
   perform public.fc3_assert_role(p_kitchen_id, array['chef']::text[]);
   select * into v_o from public.fc3_operations o
@@ -2235,15 +2235,17 @@ begin
   for m in select * from public.fc3_movements mv
            where mv.kitchen_id = p_kitchen_id and mv.operation_id = v_o.id order by mv.line_no loop
     v_line := v_line + 1;
+    v_val := null;
     if m.qty_base > 0 then
       select coalesce(b.average_cost,0) into v_unit from public.fc3_item_balances b
       where b.kitchen_id = p_kitchen_id and b.item_id = m.item_id;
     else
-      select coalesce(v.applied_unit_cost, m.unit_cost) into v_unit
+      -- Reversing an outflow restores exactly the value that left the stock.
+      select coalesce(v.applied_unit_cost, m.unit_cost), -v.applied_value into v_unit, v_val
       from public.fc3_movement_valuations v where v.movement_id = m.id;
     end if;
     perform public.fc3_insert_movement(p_kitchen_id,v_rev,v_line,m.item_id,'reversal',p_date,
-              -m.qty_base,coalesce(v_unit,0),null,null,p_reason,null,m.id);
+              -m.qty_base,coalesce(v_unit,0),v_val,null,p_reason,null,m.id);
   end loop;
   update public.fc3_operations set status = 'reversed' where id = v_o.id;
   if v_o.operation_type = 'purchase' then
