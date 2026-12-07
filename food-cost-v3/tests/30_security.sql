@@ -1,3 +1,4 @@
+
 -- Permissions, tenant isolation, direct RPC/table access. NOT YET EXECUTED on PostgreSQL.
 \set ON_ERROR_STOP on
 do $$
@@ -16,7 +17,7 @@ begin
   perform test.ok('SEC chefA sees own items', (select count(*) from public.fc3_items where kitchen_id=ka)>0);
   perform test.throws('SEC chefA cannot call RPC on kitchen B', format('select public.fc3_create_item(%L,%L,%L)',kb,'X','g'),'%Not authorized%');
   perform test.throws('SEC chefA cannot post waste on kitchen B', format('select public.fc3_submit_waste(%L,%L,%L,%L,1,%L)',kb,gen_random_uuid(),itemB,'2025-02-01','other'),'%Not authorized%');
-  perform test.throws('SEC cross-tenant item id with own kitchen id rejected', format('select public.fc3_set_opening_balance(%L,%L,%L,%L,1,1)',ka,gen_random_uuid(),itemB,'2025-01-01'),'%does not belong%');
+  perform test.throws('SEC cross-tenant item id with own kitchen id rejected', format('select public.fc3_set_opening_balance(%L,%L,%L,%L,1,1)',ka,gen_random_uuid(),itemB,'2025-08-01'),'%does not belong%');
   perform test.throws('SEC direct insert denied', format('insert into public.fc3_items(kitchen_id,item_code,name,base_unit) values (%L,%L,%L,%L)',ka,'Z','Z','g'),'%permission denied%');
   perform test.throws('SEC direct balance update denied', format('update public.fc3_item_balances set on_hand=999 where item_id=%L',chk),'%permission denied%');
   perform test.throws('SEC direct movement delete denied', 'delete from public.fc3_movements','%permission denied%');
