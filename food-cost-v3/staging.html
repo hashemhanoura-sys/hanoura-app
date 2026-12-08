@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Hanoura Kitchen Pro — V3 Staging</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#172033;--muted:#687386;--line:#e4e8ef;--brand:#172b4d;--accent:#d6a84f;--red:#b42318;--green:#16794b;--blue:#2457a7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.top{background:#101827;color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:20px;font-weight:800;letter-spacing:.2px}.sub{font-size:12px;color:#b9c4d5;margin-top:4px}.top-actions{display:flex;gap:8px;align-items:center}.pill{border:1px solid #42516a;border-radius:999px;padding:6px 11px;font-size:12px;color:#dce5f2}
+.wrap{max-width:1200px;margin:22px auto;padding:0 16px}.notice{padding:12px 14px;border:1px solid #f0d8a5;background:#fff9eb;border-radius:12px;color:#76541a;font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #18243a08}.stat .n{font-size:25px;font-weight:800;margin-top:5px}.muted{color:var(--muted);font-size:13px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.nav button{border:1px solid var(--line);background:#fff;color:#344054;padding:9px 13px;border-radius:10px}.nav button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.panel{margin-bottom:14px}.panel h2{font-size:17px;margin:0 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:5px;min-width:130px;flex:1}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;border:1px solid #d5dbe5;border-radius:9px;padding:10px;background:#fff;color:var(--ink);min-height:40px}textarea{min-height:72px;resize:vertical}
+.btn{border:0;background:var(--brand);color:#fff;padding:10px 14px;border-radius:9px;font-weight:650}.btn.secondary{background:#eef2f7;color:#26354d;border:1px solid var(--line)}.btn.danger{background:#fff0ef;color:var(--red);border:1px solid #ffd4d0}.btn.gold{background:#9a6b16}.btn:disabled{opacity:.55;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-weight:650;background:#fafbfd}td.actions{white-space:nowrap}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.status{font-size:12px;padding:4px 8px;border-radius:999px;background:#eef2f7;display:inline-block}.status.ok{background:#e8f7ef;color:var(--green)}.status.warn{background:#fff5df;color:#8a5b00}.status.bad{background:#fff0ef;color:var(--red)}
+.hidden{display:none!important}.msg{margin-top:10px;font-size:13px;min-height:18px}.msg.error{color:var(--red)}.msg.good{color:var(--green)}
+.login{max-width:560px;margin:34px auto}.login .panel{padding:22px}.login h1{font-size:21px;margin:0 0 6px}.login p{color:var(--muted);font-size:13px;line-height:1.7}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{margin:14px auto}.top{padding:15px}.brand{font-size:17px}table{min-width:620px}.field{min-width:calc(50% - 10px)}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div><div class="brand">Hanoura Kitchen Pro</div><div class="sub">Food Cost V3 · بيئة تجريبية معزولة فقط</div></div>
+ <div class="top-actions"><span id="userBadge" class="pill">غير متصل</span><button id="langBtn" class="btn secondary">English</button><button id="logoutBtn" class="btn secondary hidden">تسجيل الخروج</button></div>
+</header>
+<main class="wrap">
+ <section id="loginView" class="login">
+  <div class="notice">هذه صفحة اختبار مستقلة. أدخل بيانات مشروع Supabase التجريبي فقط. لا تستخدم رابط أو مفتاح أو حساب الإنتاج. لا يتم حفظ الرابط أو المفتاح أو كلمة المرور في المتصفح.</div>
+  <div class="panel">
+   <h1>الدخول إلى بيئة الاختبار</h1><p>أدخل Project URL والمفتاح العام (anon / publishable) لمشروع Staging، ثم حساب الاختبار.</p>
+   <form id="loginForm">
+    <div class="field"><label>Supabase Staging URL</label><input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" required autocomplete="off"></div>
+    <div class="field" style="margin-top:10px"><label>Staging Publishable / Anon Key</label><input id="sbKey" type="password" placeholder="مفتاح المشروع التجريبي" required autocomplete="off"></div>
+    <div class="row" style="margin-top:10px"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required autocomplete="current-password"></div></div>
+    <button class="btn" style="margin-top:14px;width:100%" type="submit">دخول آمن إلى Staging</button><div id="loginMsg" class="msg"></div>
+   </form>
+  </div>
+ </section>
+
+ <section id="appView" class="hidden">
+  <div class="notice">أنت داخل نسخة Staging فقط. لا تستخدم بيانات حقيقية. جميع العمليات تتم عبر FC3Api والدوال المحمية في قاعدة البيانات.</div>
+  <div class="grid">
+   <div class="stat"><div class="muted">عدد الأصناف النشطة</div><div class="n" id="statItems">—</div></div>
+   <div class="stat"><div class="muted">عدد الوصفات</div><div class="n" id="statRecipes">—</div></div>
+   <div class="stat"><div class="muted">أصناف منخفضة المخزون</div><div class="n" id="statLow">—</div></div>
+   <div class="stat"><div class="muted">طلبات هدر معلقة</div><div class="n" id="statWaste">—</div></div>
+  </div>
+  <nav class="nav" id="nav">
+   <button class="active" data-tab="inventory">الأصناف والمخزون</button>
+   <button data-tab="recipes">الوصفات والتكلفة</button>
+   <button data-tab="waste">طلبات الهدر</button>
+   <button data-tab="production">الإنتاج</button>
+   <button data-tab="stocktake">الجرد</button>
+  </nav>
+
+  <section id="tab-inventory" class="tab">
+   <div class="panel">
+    <h2>إضافة صنف جديد</h2>
+    <form id="itemForm" class="row">
+     <div class="field"><label>اسم الصنف</label><input name="name" required placeholder="مثال: Chicken breast"></div>
+     <div class="field"><label>التصنيف</label><input name="category" placeholder="Meat / Dairy / Dry"></div>
+     <div class="field"><label>الوحدة الأساسية</label><select name="baseUnit"><option value="g">غرام g</option><option value="ml">ملليلتر ml</option><option value="pc">قطعة pc</option></select></div>
+     <div class="field"><label>الحد الأدنى</label><input name="minimum" type="number" min="0" step="any" value="0"></div>
+     <div class="field"><label>نسبة الناتج %</label><input name="yieldPct" type="number" min="0.0001" max="100" step="any" value="100"></div>
+     <div class="field"><label>الكثافة g/ml (اختياري)</label><input name="density" type="number" min="0" step="any" placeholder="مثال: 1"></div>
+     <button class="btn" type="submit">إضافة الصنف</button>
+    </form><div id="itemMsg" class="msg"></div>
+   </div>
+   <div class="panel">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2>قائمة الأصناف</h2><button class="btn secondary" id="refreshItems">تحديث</button></div>
+    <div class="field" style="max-width:360px;margin-bottom:12px"><label>بحث بالاسم أو الكود أو التصنيف</label><input id="itemSearch" placeholder="ابحث..."></div>
+    <div class="table-wrap"><table><thead><tr><th>الكود</th><th>الصنف</th><th>التصنيف</th><th>الوحدة</th><th>الحد الأدنى</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="itemsBody"><tr><td colspan="7">لا توجد بيانات محمّلة</td></tr></tbody></table></div>
+   </div>
+   <div class="panel">
+    <h2>إضافة وحدة شراء / استخدام لصنف</h2>
+    <form id="unitForm" class="row">
+     <div class="field"><label>الصنف</label><select name="itemId" id="unitItem" required></select></div>
+     <div class="field"><label>كود الوحدة</label><input name="unitCode" required placeholder="kg / box / bottle"></div>
+     <div class="field"><label>اسم الوحدة</label><input name="unitName" required placeholder="Kilogram / Carton"></div>
+     <div class="field"><label>كم تساوي من الوحدة الأساسية؟</label><input name="factor" type="number" min="0.0000001" step="any" required></div>
+     <div class="field"><label>الاستخدام</label><select name="usage"><option value="true">مسموح</option><option value="false">غير مسموح</option></select></div>
+     <div class="field"><label>الشراء</label><select name="purchase"><option value="true">مسموح</option><option value="false">غير مسموح</option></select></div>
+     <div class="field"><label>الوحدة الافتراضية للشراء</label><select name="defaultPurchase"><option value="false">لا</option><option value="true">نعم</option></select></div>
+     <button class="btn" type="submit">حفظ الوحدة</button>
+    </form><div id="unitMsg" class="msg"></div>
+   </div>
+   <div class="panel">
+    <h2>الرصيد الافتتاحي</h2>
+    <form id="openingForm" class="row">
+     <div class="field"><label>الصنف</label><select name="itemId" id="openingItem" required></select></div>
+     <div class="field"><label>تاريخ الرصيد</label><input name="date" type="date" required></div>
+     <div class="field"><label>الكمية بالوحدة الأساسية</label><input name="qty" type="number" min="0" step="any" required></div>
+     <div class="field"><label>تكلفة الوحدة الأساسية</label><input name="unitCost" type="number" min="0" step="any" required></div>
+     <button class="btn" type="submit">تسجيل الرصيد</button>
+    </form><div id="openingMsg" class="msg"></div>
+   </div>
+  </section>
+
+  <section id="tab-recipes" class="tab hidden">
+   <div class="panel">
+    <h2>إنشاء وصفة</h2>
+    <form id="recipeForm" class="row">
+     <div class="field"><label>اسم الوصفة</label><input name="name" required></div>
+     <div class="field"><label>التصنيف</label><input name="category"></div>
+     <div class="field"><label>عدد الحصص</label><input name="portions" type="number" min="0.0001" step="any" value="1" required></div>
+     <div class="field"><label>كمية ناتج الدفعة (اختياري)</label><input name="batchQty" type="number" min="0" step="any"></div>
+     <div class="field"><label>وحدة الناتج</label><select name="batchUnit"><option value="">—</option><option value="g">g</option><option value="ml">ml</option><option value="pc">pc</option></select></div>
+     <div class="field"><label>وصفة فرعية؟</label><select name="isSub"><option value="false">لا</option><option value="true">نعم</option></select></div>
+     <div class="field"><label>صنف مخزني ناتج (للإنتاج فقط)</label><select name="outputItemId" id="recipeOutput"><option value="">بدون</option></select></div>
+     <button class="btn" type="submit">إنشاء الوصفة</button>
+    </form><div id="recipeMsg" class="msg"></div>
+   </div>
+   <div class="panel">
+    <h2>إضافة مكوّن إلى وصفة</h2>
+    <form id="lineForm" class="row">
+     <div class="field"><label>الوصفة</label><select name="recipeId" id="lineRecipe" required></select></div>
+     <div class="field"><label>نوع المكوّن</label><select name="kind" id="lineKind"><option value="item">صنف مخزني</option><option value="sub">وصفة فرعية</option></select></div>
+     <div class="field" id="lineItemWrap"><label>الصنف</label><select name="itemId" id="lineItem"></select></div>
+     <div class="field hidden" id="lineSubWrap"><label>الوصفة الفرعية</label><select name="subRecipeId" id="lineSub"></select></div>
+     <div class="field"><label>الكمية</label><input name="qty" type="number" min="0.0000001" step="any" required></div>
+     <div class="field"><label>الوحدة</label><input name="unit" required placeholder="g / ml / pc"></div>
+     <button class="btn" type="submit">إضافة المكوّن</button>
+    </form><div id="lineMsg" class="msg"></div>
+   </div>
+   <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>الوصفات وتكلفتها</h2><button class="btn secondary" id="refreshRecipes">تحديث</button></div>
+    <div class="table-wrap"><table><thead><tr><th>الكود</th><th>الوصفة</th><th>التصنيف</th><th>الحصص</th><th>تكلفة الوصفة</th><th>تكلفة الحصة</th><th>التكلفة الناقصة</th><th>إجراء</th></tr></thead><tbody id="recipesBody"><tr><td colspan="8">لا توجد بيانات محمّلة</td></tr></tbody></table></div>
+   </div>
+  </section>
+
+  <section id="tab-waste" class="tab hidden">
+   <div class="panel"><div class="row" style="justify-content:space-between"><h2>طلبات الهدر</h2><button class="btn secondary" id="refreshWaste">تحديث</button></div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>مقدم الطلب</th><th>الحالة</th><th>القرار</th></tr></thead><tbody id="wasteBody"><tr><td colspan="7">لا توجد بيانات محمّلة</td></tr></tbody></table></div>
+   </div>
+  </section>
+
+  <section id="tab-production" class="tab hidden">
+   <div class="panel"><h2>تسجيل إنتاج دفعة (للشيف فقط)</h2><p class="muted">الإنتاج يحوّل وصفة مرتبطة بصنف مخزني ناتج إلى رصيد مخزون. لا تسجّل إنتاجاً إلا بعد تجهيز الوصفة وربطها بصنف ناتج ووحدة ناتج مطابقة للوحدة الأساسية.</p>
+    <form id="productionForm" class="row">
+     <div class="field"><label>الوصفة</label><select name="recipeId" id="productionRecipe" required></select></div>
+     <div class="field"><label>تاريخ الإنتاج</label><input name="date" type="date" required></div>
+     <div class="field"><label>كمية الناتج بالوحدة الأساسية</label><input name="outputQty" type="number" min="0.0000001" step="any" required></div>
+     <div class="field"><label>ملاحظة</label><input name="note"></div>
+     <button class="btn" type="submit">تسجيل الإنتاج</button>
+    </form><div id="productionMsg" class="msg"></div>
+   </div>
+   <div class="panel"><h2>سجل الإنتاج</h2><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الوصفة</th><th>الكمية الناتجة</th><th>التكلفة المستهلكة</th><th>تكلفة وحدة الناتج</th></tr></thead><tbody id="productionBody"><tr><td colspan="5">لا توجد بيانات محمّلة</td></tr></tbody></table></div></div>
+  </section>
+
+  <section id="tab-stocktake" class="tab hidden">
+   <div class="panel"><h2>تسجيل جرد صنف</h2>
+    <form id="countForm" class="row">
+     <div class="field"><label>الصنف</label><select name="itemId" id="countItem" required></select></div>
+     <div class="field"><label>تاريخ الجرد</label><input name="date" type="date" required></div>
+     <div class="field"><label>الكمية الفعلية بالوحدة الأساسية</label><input name="countedQty" type="number" min="0" step="any" required></div>
+     <div class="field"><label>سبب الفرق (إذا وجد)</label><select name="reasonCode"><option value="">بدون فرق</option><option value="loss">فقد</option><option value="theft">سرقة</option><option value="measurement">خطأ قياس</option><option value="spoilage">تلف</option><option value="data_entry">إدخال بيانات</option><option value="other">أخرى</option></select></div>
+     <div class="field"><label>ملاحظة</label><input name="note"></div>
+     <button class="btn" type="submit">ترحيل الجرد</button>
+    </form><div id="countMsg" class="msg"></div>
+   </div>
+   <div class="panel"><h2>أرصدة المخزون الحالية</h2><button class="btn secondary" id="refreshStock">تحديث الأرصدة</button><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>الصنف</th><th>المتوفر</th><th>الحد الأدنى</th><th>الحالة</th></tr></thead><tbody id="stockBody"><tr><td colspan="4">لا توجد بيانات محمّلة</td></tr></tbody></table></div></div>
+  </section>
+ </section>
+</main>
+<div class="footer">Hanoura Kitchen Pro · Food Cost V3 · Staging build · لا تستخدم على الإنتاج</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="./ui/fc3-api.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const $ = s => document.querySelector(s);
+ const $$ = s => [...document.querySelectorAll(s)];
+ let sb=null, api=null, items=[], units=[], recipes=[], waste=[], stock=[], production=[], lang='ar';
+ const today = new Date().toISOString().slice(0,10);
+ ['#openingForm [name=date]','#productionForm [name=date]','#countForm [name=date]'].forEach(s=>$(s).value=today);
+ const msg=(id,text,kind='')=>{const e=$(id);e.textContent=text||'';e.className='msg '+kind};
+ const val=(form,name)=>new FormData(form).get(name);
+ const n=v=>v===null||v===undefined||v===''?null:Number(v);
+ const uid=()=>crypto.randomUUID();
+ const unwrap=r=>Array.isArray(r)?r:(r?.data??r?.result??r??[]);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const setOptions=(selector,rows,labelFn,empty='—')=>{const e=$(selector);e.innerHTML=`<option value="">${empty}</option>`+rows.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('')};
+ async function read(table){const r=await api.read(table);return unwrap(r)}
+ async function loadAll(){
+  items=await read('fc3_items'); units=await read('fc3_item_units'); recipes=await read('fc3_recipes');
+  waste=await read('fc3_waste_requests');
+  try{stock=unwrap(await api.common.stockLevels())}catch(e){stock=[];console.warn(e)}
+  try{production=await read('fc3_production_runs')}catch(e){production=[]}
+  renderAll();
+ }
+ function renderAll(){
+  const active=items.filter(x=>x.is_active);
+  $('#statItems').textContent=active.length;$('#statRecipes').textContent=recipes.filter(x=>x.is_active).length;
+  $('#statLow').textContent=stock.filter(x=>Number(x.on_hand)<Number(x.minimum_stock)).length;
+  $('#statWaste').textContent=waste.filter(x=>x.status==='pending').length;
+  const itemOpts=active.map(x=>({id:x.id,name:`${x.item_code} — ${x.name} (${x.base_unit})`}));
+  ['#unitItem','#openingItem','#recipeOutput','#lineItem','#countItem'].forEach(s=>setOptions(s,itemOpts,x=>x.name,s==='#recipeOutput'?'بدون صنف ناتج':'اختر الصنف'));
+  const recipeOpts=recipes.filter(x=>x.is_active).map(x=>({id:x.id,name:`${x.recipe_code} — ${x.name}`}));
+  ['#lineRecipe','#productionRecipe'].forEach(s=>setOptions(s,recipeOpts,x=>x.name,'اختر الوصفة'));
+  setOptions('#lineSub',recipes.filter(x=>x.is_active&&x.is_sub_recipe).map(x=>({id:x.id,name:`${x.recipe_code} — ${x.name}`})),x=>x.name,'اختر وصفة فرعية');
+  renderItems();renderRecipes();renderWaste();renderStock();renderProduction();
+ }
+ function renderItems(){
+  const q=$('#itemSearch').value.trim().toLowerCase();
+  const rows=items.filter(x=>[x.item_code,x.name,x.category].join(' ').toLowerCase().includes(q));
+  $('#itemsBody').innerHTML=rows.map(x=>`<tr><td>${esc(x.item_code)}</td><td>${esc(x.name)}</td><td>${esc(x.category||'—')}</td><td>${esc(x.base_unit)}</td><td>${esc(x.minimum_stock)}</td><td><span class="status ${x.is_active?'ok':'bad'}">${x.is_active?'نشط':'متوقف'}</span></td><td class="actions"><button class="btn secondary" data-edit-item="${esc(x.id)}">تعديل</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد أصناف</td></tr>';
+ }
+ async function renderRecipes(){
+  const out=[];
+  for(const r of recipes){
+   if(!r.is_active)continue;
+   let cost=null;try{cost=unwrap(await api.chef.recipeCost({recipeId:r.id}))}catch(e){cost={error:true}}
+   const miss=Array.isArray(cost?.missing_items)?cost.missing_items.length:0;
+   out.push(`<tr><td>${esc(r.recipe_code)}</td><td>${esc(r.name)}</td><td>${esc(r.category||'—')}</td><td>${esc(r.portions)}</td><td>${cost?.total??'—'}</td><td>${cost?.per_portion??'—'}</td><td>${miss?`<span class="status warn">${miss}</span>`:'—'}</td><td><button class="btn secondary" data-cost="${esc(r.id)}">تحديث التكلفة</button></td></tr>`);
+  }
+  $('#recipesBody').innerHTML=out.join('')||'<tr><td colspan="8">لا توجد وصفات</td></tr>';
+ }
+ function renderWaste(){
+  $('#wasteBody').innerHTML=waste.map(w=>{const it=items.find(i=>i.id===w.item_id);return `<tr><td>${esc(w.waste_date)}</td><td>${esc(it?.name||w.item_id)}</td><td>${esc(w.qty_base)}</td><td>${esc(w.reason_code)}</td><td>${esc(w.requested_by||'—')}</td><td><span class="status ${w.status==='pending'?'warn':w.status==='approved'?'ok':'bad'}">${esc(w.status)}</span></td><td>${w.status==='pending'?`<button class="btn" data-waste-yes="${esc(w.id)}">اعتماد</button> <button class="btn danger" data-waste-no="${esc(w.id)}">رفض</button>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="7">لا توجد طلبات هدر</td></tr>';
+ }
+ function renderStock(){
+  $('#stockBody').innerHTML=stock.map(s=>{const it=items.find(i=>i.id===s.item_id);const low=Number(s.on_hand)<Number(s.minimum_stock);return `<tr><td>${esc(it?.name||s.name||s.item_id)}</td><td>${esc(s.on_hand)}</td><td>${esc(s.minimum_stock)}</td><td><span class="status ${low?'warn':'ok'}">${low?'منخفض':'طبيعي'}</span></td></tr>`}).join('')||'<tr><td colspan="4">لا توجد أرصدة أو أن دالة fc3_stock_levels غير متاحة</td></tr>';
+ }
+ function renderProduction(){
+  $('#productionBody').innerHTML=production.map(p=>{const r=recipes.find(x=>x.id===p.recipe_id);return `<tr><td>${esc(p.production_date)}</td><td>${esc(r?.name||p.recipe_id)}</td><td>${esc(p.output_qty)}</td><td>${esc(p.consumed_value)}</td><td>${esc(p.output_unit_cost)}</td></tr>`}).join('')||'<tr><td colspan="5">لا توجد سجلات إنتاج</td></tr>';
+ }
+ $('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();msg('#loginMsg','جارٍ الاتصال بمشروع Staging...');
+  try{
+   const url=$('#sbUrl').value.trim(),key=$('#sbKey').value.trim();
+   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url))throw Error('رابط Supabase غير صالح. أدخل رابط مشروع Staging فقط.');
+   if(!key||/service_role/i.test(key))throw Error('استخدم المفتاح العام anon / publishable فقط، وليس service_role.');
+   sb=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
+   if(error)throw error;
+   api=await window.FC3Api.connect(sb);
+   if(api.role!=='chef')throw Error('هذه الواجهة مخصصة للشيف. دور الحساب الحالي: '+api.role);
+   $('#userBadge').textContent='Chef · '+api.kitchenId.slice(0,8);
+   $('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');$('#logoutBtn').classList.remove('hidden');
+   $('#password').value='';$('#sbKey').value='';$('#sbUrl').value='';
+   await loadAll();
+  }catch(err){msg('#loginMsg',err.message||String(err),'error');try{await sb?.auth.signOut()}catch(_){}sb=null;api=null}
+ });
+ $('#logoutBtn').addEventListener('click',async()=>{try{await sb?.auth.signOut()}finally{location.reload()}});
+ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;$$('.nav button').forEach(x=>x.classList.toggle('active',x===b));$$('.tab').forEach(x=>x.classList.toggle('hidden',x.id!=='tab-'+b.dataset.tab))});
+ $('#itemForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.createItem({name:val(f,'name'),baseUnit:val(f,'baseUnit'),category:val(f,'category')||null,density:n(val(f,'density')),minimum:n(val(f,'minimum'))??0,yieldPct:n(val(f,'yieldPct'))??100});f.reset();f.elements.minimum.value=0;f.elements.yieldPct.value=100;msg('#itemMsg','تم إنشاء الصنف بنجاح','good');await loadAll()}catch(x){msg('#itemMsg',x.message,'error')}});
+ $('#unitForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.addItemUnit({itemId:val(f,'itemId'),unitCode:val(f,'unitCode'),unitName:val(f,'unitName'),factor:n(val(f,'factor')),purchase:val(f,'purchase')==='true',usage:val(f,'usage')==='true',defaultPurchase:val(f,'defaultPurchase')==='true'});f.reset();msg('#unitMsg','تمت إضافة الوحدة','good');await loadAll()}catch(x){msg('#unitMsg',x.message,'error')}});
+ $('#openingForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.setOpeningBalance({requestId:uid(),itemId:val(f,'itemId'),date:val(f,'date'),qty:n(val(f,'qty')),unitCost:n(val(f,'unitCost'))});msg('#openingMsg','تم تسجيل الرصيد الافتتاحي','good');await loadAll()}catch(x){msg('#openingMsg',x.message,'error')}});
+ $('#recipeForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.createRecipe({name:val(f,'name'),category:val(f,'category')||null,portions:n(val(f,'portions')),batchQty:n(val(f,'batchQty')),batchUnit:val(f,'batchUnit')||null,isSub:val(f,'isSub')==='true',outputItemId:val(f,'outputItemId')||null});f.reset();f.elements.portions.value=1;msg('#recipeMsg','تم إنشاء الوصفة','good');await loadAll()}catch(x){msg('#recipeMsg',x.message,'error')}});
+ $('#lineKind').addEventListener('change',()=>{$('#lineItemWrap').classList.toggle('hidden',$('#lineKind').value!=='item');$('#lineSubWrap').classList.toggle('hidden',$('#lineKind').value!=='sub')});
+ $('#lineForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,sub=val(f,'kind')==='sub';try{await api.chef.setRecipeLine({recipeId:val(f,'recipeId'),itemId:sub?null:val(f,'itemId'),subRecipeId:sub?val(f,'subRecipeId'):null,qty:n(val(f,'qty')),unit:val(f,'unit')});f.reset();msg('#lineMsg','تمت إضافة المكوّن','good');await loadAll()}catch(x){msg('#lineMsg',x.message,'error')}});
+ $('#productionForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.postProduction({requestId:uid(),recipeId:val(f,'recipeId'),date:val(f,'date'),outputQty:n(val(f,'outputQty')),note:val(f,'note')||null});msg('#productionMsg','تم تسجيل الإنتاج','good');await loadAll()}catch(x){msg('#productionMsg',x.message,'error')}});
+ $('#countForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;try{await api.chef.postStockCount({requestId:uid(),itemId:val(f,'itemId'),date:val(f,'date'),countedQty:n(val(f,'countedQty')),reasonCode:val(f,'reasonCode')||null,note:val(f,'note')||null});msg('#countMsg','تم ترحيل الجرد','good');await loadAll()}catch(x){msg('#countMsg',x.message,'error')}});
+ $('#itemsBody').addEventListener('click',async e=>{const b=e.target.closest('[data-edit-item]');if(!b)return;const it=items.find(x=>x.id===b.dataset.editItem);if(!it)return;const name=prompt('اسم الصنف',it.name);if(name===null)return;const category=prompt('التصنيف',it.category||'');if(category===null)return;const minimum=prompt('الحد الأدنى',it.minimum_stock);if(minimum===null)return;const yieldPct=prompt('نسبة الناتج %',it.yield_pct);if(yieldPct===null)return;try{await api.chef.updateItem({itemId:it.id,name,category:category||null,density:it.density_g_per_ml,minimum:n(minimum),yieldPct:n(yieldPct),active:it.is_active});await loadAll()}catch(x){alert(x.message)}});
+ $('#recipesBody').addEventListener('click',async e=>{const b=e.target.closest('[data-cost]');if(!b)return;try{const c=unwrap(await api.chef.recipeCost({recipeId:b.dataset.cost}));alert(`تكلفة الوصفة: ${c.total}\nتكلفة الحصة: ${c.per_portion}\nعناصر بلا تكلفة: ${JSON.stringify(c.missing_items||[])}`)}catch(x){alert(x.message)}});
+ $('#wasteBody').addEventListener('click',async e=>{const yes=e.target.closest('[data-waste-yes]'),no=e.target.closest('[data-waste-no]');if(!yes&&!no)return;const id=(yes||no).dataset.wasteYes||(yes||no).dataset.wasteNo;const approve=!!yes;if(!confirm(approve?'اعتماد طلب الهدر؟':'رفض طلب الهدر؟'))return;try{await api.chef.decideWaste({wasteRequestId:id,approve,note:null});await loadAll()}catch(x){alert(x.message)}});
+ $('#refreshItems').onclick=loadAll;$('#refreshRecipes').onclick=loadAll;$('#refreshWaste').onclick=loadAll;$('#refreshStock').onclick=loadAll;$('#itemSearch').addEventListener('input',renderItems);
+ $('#langBtn').addEventListener('click',()=>{lang=lang==='ar'?'en':'ar';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#langBtn').textContent=lang==='ar'?'English':'العربية';});
+})();
+</script>
+</body>
+</html>
