@@ -64,13 +64,17 @@ declare
   bad int;
   src text;
 begin
-  -- 4a) fc3_kitchens must not keep tenant_read
-  select count(*) into bad from pg_policies
-  where schemaname = 'public' and tablename = 'fc3_kitchens' and policyname like '%tenant_read%';
-  if bad > 0 then
-    raise exception 'patch-02 post-check failed: fc3_kitchens still has tenant_read policy';
-  end if;
-
+  -- 4b) Diagnostic: list all stock objects to find the real name.
+  select string_agg(coalesce('func:' || proname, '') || coalesce(' table:' || relname, ''), ', ')
+    into src
+  from (
+    select proname, null::text as relname from pg_proc
+    where pronamespace = 'public'::regnamespace and proname ilike '%stock%'
+    union all
+    select null::text, relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and relname ilike '%stock%'
+  ) s;
+  raise exception 'patch-02 diagnostic: fc3_stock_levels function not found. Found stock objects: %', coalesce(src, '(none)');
   -- 4b) fc3_stock_levels must exist and must check membership.
   select pg_get_functiondef(oid) into src from pg_proc
   where pronamespace = 'public'::regnamespace and proname = 'fc3_stock_levels' limit 1;
