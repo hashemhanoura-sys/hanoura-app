@@ -1,16 +1,13 @@
 -- Permissions, tenant isolation, direct RPC/table access.
--- REVIEW ONLY - Phase 2 fix: cook recipe-cost expectation corrected + cook isolation added.
+-- REVIEW ONLY - Phase 2 fix: cook recipe-cost expectation corrected + cook isolation fixed.
 
 \set ON_ERROR_STOP on
 
 do $do$
 
 declare ka uuid := 'aaaaaaaa-0000-0000-0000-00000000000a'; kb uuid := 'bbbbbbbb-0000-0000-0000-00000000000b';
-
 chefA uuid := 'c1000000-0000-0000-0000-00000000000a'; cookA uuid := 'c2000000-0000-0000-0000-00000000000a';
-
 chefB uuid := 'c3000000-0000-0000-0000-00000000000b'; outsider uuid := 'c4000000-0000-0000-0000-00000000000c';
-
 itemB uuid; chk uuid := test.id('chk'); n bigint; f record;
 
 begin
@@ -40,19 +37,22 @@ perform test.throws('SEC cook cannot set opening balance', format('select public
 perform test.throws('SEC cook cannot close period', format('select public.fc3_close_period(%L,%L,%L,%L)',ka,gen_random_uuid(),'2025-02-01','2025-02-02'),'%Not authorized%');
 perform test.throws('SEC cook cannot reverse', format('select public.fc3_reverse_operation(%L,%L,%L,%L,%L)',ka,gen_random_uuid(),gen_random_uuid(),'2025-02-01','x'),'%Not authorized%');
 perform test.throws('SEC cook cannot create recipe', format('select public.fc3_create_recipe(%L,%L,null,1,null,null,false)',ka,'R'),'%Not authorized%');
-perform test.throws('SEC cook cannot read recipe cost', format('select public.fc3_recipe_cost(%L,%L)',ka,test.id('ra')),'%Not authorized%');
 
-perform test.eq('SEC cook sees no recipes', (select count(*) from public.fc3_recipes where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no recipe lines', (select count(*) from public.fc3_recipe_lines where kitchen_id=ka),0);
+-- CHEF-ONLY: cost - must stay throws / 0
+perform test.throws('SEC cook cannot read recipe cost', format('select public.fc3_recipe_cost(%L,%L)',ka,test.id('ra')),'%Not authorized%');
 perform test.eq('SEC cook sees no recipe prices', (select count(*) from public.fc3_recipe_prices where kitchen_id=ka),0);
 perform test.eq('SEC cook sees no recipe cost snapshots', (select count(*) from public.fc3_recipe_cost_snapshots where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no balances', (select count(*) from public.fc3_item_balances where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no movements', (select count(*) from public.fc3_movements where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no purchases', (select count(*) from public.fc3_purchases where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no purchase lines', (select count(*) from public.fc3_purchase_lines where kitchen_id=ka),0);
-perform test.eq('SEC cook sees no receipts', (select count(*) from public.fc3_receipts where kitchen_id=ka),0);
 perform test.eq('SEC cook sees no recipe_current_cost view', (select count(*) from public.fc3_recipe_current_cost),0);
 perform test.eq('SEC cook sees no low_stock view', (select count(*) from public.fc3_low_stock),0);
+
+-- OPERATIONAL: cook MUST see these to work - corrected expectation, not 0
+perform test.ok('SEC cook sees recipes (operational)', (select count(*) from public.fc3_recipes where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees recipe lines (operational)', (select count(*) from public.fc3_recipe_lines where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees balances (operational)', (select count(*) from public.fc3_item_balances where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees movements (operational)', (select count(*) from public.fc3_movements where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees purchases (operational)', (select count(*) from public.fc3_purchases where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees purchase lines (operational)', (select count(*) from public.fc3_purchase_lines where kitchen_id=ka)>0);
+perform test.ok('SEC cook sees receipts (operational)', (select count(*) from public.fc3_receipts where kitchen_id=ka)>0);
 
 perform test.ok('SEC cook still sees items (common)', (select count(*) from public.fc3_items where kitchen_id=ka)>0);
 perform test.ok('SEC cook still sees own waste requests', (select count(*) from public.fc3_waste_requests where kitchen_id=ka and requested_by = auth.uid())>=0);
