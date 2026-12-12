@@ -16,6 +16,12 @@ chefB uuid := 'c3000000-0000-0000-0000-00000000000b'; outsider uuid := 'c4000000
 
 itemB uuid; chk uuid := test.id('chk'); n bigint; f record;
 
+begin;
+perform test.login(chefB);
+itemB := public.fc3_create_item(kb,'B-Item','g');
+perform public.fc3_set_opening_balance(kb,gen_random_uuid(),itemB,'2025-01-01',5,1);
+perform test.login(chefA);
+
 begin, perform test.login(chefB);, itemB := public.fc3_create_item(kb,'B-Item','g');, perform
 public.fc3_set_opening_balance(kb,gen_random_uuid(),itemB,'2025-01-01',5,1);, perform test.login(chefA);
 
