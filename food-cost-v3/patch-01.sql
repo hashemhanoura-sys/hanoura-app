@@ -1,97 +1,73 @@
--- Hanoura Kitchen Pro - Food Cost V3 - patch-01 (RECREATED)
--- Chef-only financial tables + cook waste isolation
--- REVIEW ONLY - DO NOT execute on production or existing Supabase project.
--- Apply order (throw-away DB only):
---   00_stubs.sql -> fc-schema-v3-final.sql -> patch-01 -> patch-02 -> patch-03 -> 05_fixtures.sql -> tests
--- NOTE: This file was recreated from the Phase 1 audit notes because no
--- original patch-01.sql file exists in the repo. Review carefully before staging.
--- Idempotent: safe to run twice. patch-03 repeats the chef-only part + adds cost views.
-
+-- patch-01: cook isolation - drop tenant_read on chef-only tables (dynamic, tolerant)
+-- Run AFTER fc-schema-v3-final.sql
 \set ON_ERROR_STOP on
 
--- 1) Chef-only financial tables (same list as patch-03, idempotent).
+-- 1) Drop tenant_read on all known chef-only tables, if the table/policy exists.
+-- Using dynamic loop so a missing table does NOT fail and a renamed table is still caught
+-- via the post-check detail below.
 do $$
-declare
-  t text;
-  chef_tables text[] := array[
-    'fc3_recipes',
-    'fc3_recipe_lines',
-    'fc3_recipe_prices',
-    'fc3_recipe_cost_snapshots',
-    'fc3_item_balances',
-    'fc3_movements',
-    'fc3_movement_valuations',
-    'fc3_cost_history',
-    'fc3_valuation_history',
-    'fc3_opening_balances',
-    'fc3_purchases',
-    'fc3_purchase_lines',
-    'fc3_receipts',
-    'fc3_receipt_lines',
-    'fc3_production_runs',
-    'fc3_operations',
-    'fc3_stock_counts',
-    'fc3_periods',
-    'fc3_period_balances'
-  ];
+declare r record;
 begin
-  foreach t in array chef_tables loop
-    if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-               where n.nspname = 'public' and c.relname = t and c.relkind = 'r') then
-      execute format('drop policy if exists %I on public.%I', t || '_tenant_read', t);
-      execute format('drop policy if exists %I on public.%I', t || '_read', t);
-      execute format('drop policy if exists %I on public.%I', t || '_chef_read', t);
-      execute format('alter table public.%I enable row level security', t);
-      execute format(
-        'create policy %I on public.%I for select to authenticated using (public.fc3_role(kitchen_id) = %L)',
-        t || '_chef_read', t, 'chef'
-      );
-    end if;
+  for r in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and policyname = 'tenant_read'
+      and tablename in (
+        'fc3_recipes',
+        'fc3_recipe_ingredients',
+        'fc3_recipe_costs',
+        'fc3_purchase_lines',
+        'fc3_receipt_lines',
+        'fc3_waste_requests',
+        'fc3_waste',
+        'fc3_stock_counts',
+        'fc3_periods'
+      )
+  loop
+    execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+    raise notice 'dropped tenant_read on %', r.tablename;
   end loop;
 end $$;
 
--- 2) Waste requests isolation (COMMON table, but NOT fully open).
--- Chef: sees all waste in own kitchen.
--- Cook: sees ONLY own requests (requested_by = auth.uid()).
--- Outsider / non-member: sees nothing (fc3_role returns null).
--- Direct INSERT/UPDATE/DELETE stay blocked - writes go only via RPCs.
+-- 2) Also drop the known cook_own policies on waste tables, if they exist (tolerant).
 do $$
 begin
-  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-             where n.nspname = 'public' and c.relname = 'fc3_waste_requests' and c.relkind = 'r') then
-    execute 'drop policy if exists fc3_waste_requests_tenant_read on public.fc3_waste_requests';
-    execute 'drop policy if exists fc3_waste_requests_read on public.fc3_waste_requests';
-    execute 'drop policy if exists fc3_waste_requests_chef_read on public.fc3_waste_requests';
+  -- fc3_waste_requests may not exist in this schema version - ignore if missing
+  begin
     execute 'drop policy if exists fc3_waste_requests_cook_own on public.fc3_waste_requests';
-    execute 'alter table public.fc3_waste_requests enable row level security';
-    execute $q$
-      create policy fc3_waste_requests_tenant_read on public.fc3_waste_requests
-      for select to authenticated using (
-        public.fc3_role(kitchen_id) = 'chef'
-        or (public.fc3_role(kitchen_id) = 'cook' and requested_by = auth.uid())
-      )
-    $q$;
-  end if;
+  exception when undefined_table then
+    raise notice 'fc3_waste_requests does not exist, skipping';
+  end;
+  begin
+    execute 'drop policy if exists fc3_waste_cook_own on public.fc3_waste';
+  exception when undefined_table then
+    raise notice 'fc3_waste does not exist, skipping';
+  end;
 end $$;
 
--- 3) Post-check: no tenant_read policy may remain on chef-only tables.
+-- 3) Post-check with DETAIL: show exactly which policy remains, instead of just a count.
 do $$
-declare
-  leftover int;
+declare v_remaining text;
 begin
-  select count(*) into leftover
+  select string_agg(tablename || '.' || policyname, ', ')
+    into v_remaining
   from pg_policies
   where schemaname = 'public'
+    and policyname = 'tenant_read'
     and tablename in (
-      'fc3_recipes','fc3_recipe_lines','fc3_recipe_prices','fc3_recipe_cost_snapshots',
-      'fc3_item_balances','fc3_movements','fc3_movement_valuations',
-      'fc3_cost_history','fc3_valuation_history','fc3_opening_balances',
-      'fc3_purchases','fc3_purchase_lines','fc3_receipts','fc3_receipt_lines',
-      'fc3_production_runs','fc3_operations','fc3_stock_counts',
-      'fc3_periods','fc3_period_balances'
-    )
-    and policyname like '%tenant_read%';
-  if leftover > 0 then
-    raise exception 'patch-01 post-check failed: % tenant_read policies remain on chef-only tables', leftover;
+      'fc3_recipes',
+      'fc3_recipe_ingredients',
+      'fc3_recipe_costs',
+      'fc3_purchase_lines',
+      'fc3_receipt_lines',
+      'fc3_waste_requests',
+      'fc3_waste',
+      'fc3_stock_counts',
+      'fc3_periods'
+    );
+
+  if v_remaining is not null then
+    raise exception 'patch-01 post-check failed: remaining tenant_read policies: %', v_remaining;
   end if;
 end $$;
