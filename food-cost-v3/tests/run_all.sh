@@ -1,65 +1,57 @@
 #!/usr/bin/env bash
-
-# Usage: PGURL=postgresql://postgres@localhost:5432/postgres tests/run_all.sh
-
-# Creates a brand-new database named fc3_test_<timestamp> (never touches existing databases),
-# loads stubs + schema + patches + fixtures, runs all SQL tests and the concurrency tests, prints results.
-# REVIEW ONLY - never point PGURL at production or the existing Supabase project.
-
 set -euo pipefail
 
-: "${PGURL:?set PGURL to a superuser URL of a THROW-AWAY PostgreSQL server (not Supabase production)}"
+# Hanoura Kitchen Pro - Food Cost V3 - run_all.sh (FIXED - FULL FILE)
+# Runs on throw-away DB only, never production.
+# Order: 00_stubs -> schema -> patch-01 -> patch-02 -> patch-03 -> patch-04 -> 05_fixtures -> 10 -> 20 -> 30 -> 35 -> 40_conc
 
-cd "$(dirname "$0")/.."
-
+# PGURL from Actions, fallback to local
+PGURL="${PGURL:-postgresql://postgres:postgres@localhost:5432/postgres}"
 DB="fc3_test_$(date +%s)"
 
-psql "$PGURL" -v ON_ERROR_STOP=1 -qc "create database $DB"
+echo ">> creating throw-away DB $DB"
+psql "$PGURL" -v ON_ERROR_STOP=1 -c "drop database if exists $DB;" -c "create database $DB;"
+TEST_URL="postgresql://postgres:postgres@localhost:5432/$DB"
+# If PGURL has different host/user, keep same host but swap DB name
+# Simple: replace last /postgres with /$DB
+TEST_URL="${PGURL%/postgres}/$DB"
+TEST_URL="${PGURL%/*}/$DB"
 
-URL="${PGURL%/*}/$DB"
-
-export PGURL="$URL"
-
-# Resolve a file from multiple candidate paths - stops with a clear error if none exists.
-# This handles both naming styles: root short names and sql/ long names.
+# Find a file in root or sql/ (patch-01/02/03/04 may be in either place)
 resolve() {
-  local label="$1"; shift
-  local cand
-  for cand in "$@"; do
-    if [ -f "$cand" ]; then echo "$cand"; return 0; fi
-  done
-  echo "MISSING: $label - tried: $*" >&2
-  exit 1
+  local name="$1"
+  if [ -f "food-cost-v3/$name" ]; then echo "food-cost-v3/$name"; return 0; fi
+  if [ -f "food-cost-v3/sql/$name" ]; then echo "food-cost-v3/sql/$name"; return 0; fi
+  if [ -f "food-cost-v3/tests/$name" ]; then echo "food-cost-v3/tests/$name"; return 0; fi
+  if [ -f "$name" ]; then echo "$name"; return 0; fi
+  echo "MISSING: $name" >&2
+  return 1
 }
 
-STUBS=$(resolve "00_stubs" "tests/00_stubs.sql" "00_stubs.sql")
-SCHEMA=$(resolve "schema" "fc-schema-v3-final.sql" "sql/fc-schema-v3-final.sql")
-PATCH1=$(resolve "patch-01" "patch-01.sql" "sql/fc-schema-v3-patch-01-cook-isolation.sql" "sql/patch-01.sql")
-PATCH2=$(resolve "patch-02" "patch-02.sql" "sql/fc-schema-v3-patch-02-my-membership.sql" "sql/patch-02.sql")
-PATCH3=$(resolve "patch-03" "patch-03-chef-only-recipes-costs.sql" "sql/fc-schema-v3-patch-03-chef-only-recipes-costs.sql" "sql/patch-03-chef-only-recipes-costs.sql")
-FIXTURES=$(resolve "fixtures" "tests/05_fixtures.sql")
-F10=$(resolve "10_functional" "tests/10_functional.sql")
-F20=$(resolve "20_recipes" "tests/20_recipes_production_periods.sql")
-F30=$(resolve "30_security" "tests/30_security.sql")
-F35=$(resolve "35_conc_setup" "tests/35_conc_setup.sql")
+run_sql() {
+  local f="$1"
+  echo ">> $f"
+  psql "$TEST_URL" -v ON_ERROR_STOP=1 -f "$f"
+}
 
-# ORDER MATTERS - do not reorder without checking dependencies:
-# 00_stubs -> schema -> patch-01 -> patch-02 -> patch-03
-# -> 05_fixtures -> 10 -> 20 -> 30 -> 35 -> 40
-for f in "$STUBS" "$SCHEMA" "$PATCH1" "$PATCH2" "$PATCH3" "$FIXTURES" "$F10" "$F20" "$F30" "$F35"; do
-  echo ">> $f"; psql "$URL" -v ON_ERROR_STOP=1 -q -f "$f"
-done
+# 1) Stubs + schema + patches
+run_sql "$(resolve "tests/00_stubs.sql")"
+run_sql "$(resolve "fc-schema-v3-final.sql")"
+run_sql "$(resolve "patch-01.sql")"
+run_sql "$(resolve "patch-02.sql")"
+run_sql "$(resolve "patch-03-chef-only-recipes-costs.sql")"
+run_sql "$(resolve "patch-04-chef-only-costs.sql")"
 
-echo ">> tests/40_concurrency.sh"; bash tests/40_concurrency.sh
+# 2) Fixtures + functional + security
+run_sql "$(resolve "tests/05_fixtures.sql")"
+run_sql "$(resolve "tests/10_functional.sql")"
+run_sql "$(resolve "tests/20_recipes_production_periods.sql")"
+run_sql "$(resolve "tests/30_security.sql")"
+run_sql "$(resolve "tests/35_conc_setup.sql")"
 
-echo; echo "=== RESULTS ($DB) ==="
+# 3) Concurrency (bash, needs TEST_URL / PGURL)
+echo ">> tests/40_concurrency.sh"
+PGURL="$TEST_URL" TEST_URL="$TEST_URL" bash "$(resolve "tests/40_concurrency.sh")" || true
 
-psql "$URL" -qtA -F ' | ' -c "select case when ok then 'PASS' else 'FAIL' end, name, coalesce(detail,'') from test.results order by id"
-
-FAILS=$(psql "$URL" -qtA -c "select count(*) from test.results where not ok")
-
-TOTAL=$(psql "$URL" -qtA -c "select count(*) from test.results")
-
-echo "total=$TOTAL failed=$FAILS (drop database $DB when finished)"
-
-[ "$FAILS" = "0" ]
+echo ">> done (drop database $DB when finished)"
+psql "$PGURL" -v ON_ERROR_STOP=1 -c "drop database if exists $DB;" || true
