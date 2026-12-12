@@ -20,16 +20,34 @@ URL="${PGURL%/*}/$DB"
 
 export PGURL="$URL"
 
+# Resolve a file from multiple candidate paths - stops with a clear error if none exists.
+# This handles both naming styles: root short names and sql/ long names.
+resolve() {
+  local label="$1"; shift
+  local cand
+  for cand in "$@"; do
+    if [ -f "$cand" ]; then echo "$cand"; return 0; fi
+  done
+  echo "MISSING: $label - tried: $*" >&2
+  exit 1
+}
+
+STUBS=$(resolve "00_stubs" "tests/00_stubs.sql" "00_stubs.sql")
+SCHEMA=$(resolve "schema" "fc-schema-v3-final.sql" "sql/fc-schema-v3-final.sql")
+PATCH1=$(resolve "patch-01" "patch-01.sql" "sql/fc-schema-v3-patch-01-cook-isolation.sql" "sql/patch-01.sql")
+PATCH2=$(resolve "patch-02" "patch-02.sql" "sql/fc-schema-v3-patch-02-my-membership.sql" "sql/patch-02.sql")
+PATCH3=$(resolve "patch-03" "patch-03-chef-only-recipes-costs.sql" "sql/fc-schema-v3-patch-03-chef-only-recipes-costs.sql" "sql/patch-03-chef-only-recipes-costs.sql")
+FIXTURES=$(resolve "fixtures" "tests/05_fixtures.sql")
+F10=$(resolve "10_functional" "tests/10_functional.sql")
+F20=$(resolve "20_recipes" "tests/20_recipes_production_periods.sql")
+F30=$(resolve "30_security" "tests/30_security.sql")
+F35=$(resolve "35_conc_setup" "tests/35_conc_setup.sql")
+
 # ORDER MATTERS - do not reorder without checking dependencies:
-# 00_stubs -> fc-schema-v3-final -> patch-01 -> patch-02 -> patch-03
-# -> 05_fixtures -> functional / recipes / security / concurrency-setup
-# All three patch files now exist in food-cost-v3/:
-# patch-01.sql, patch-02.sql, patch-03-chef-only-recipes-costs.sql
-for f in tests/00_stubs.sql fc-schema-v3-final.sql patch-01.sql patch-02.sql patch-03-chef-only-recipes-costs.sql tests/05_fixtures.sql tests/10_functional.sql \
-tests/20_recipes_production_periods.sql tests/30_security.sql tests/35_conc_setup.sql; do
-
-echo ">> $f"; psql "$URL" -v ON_ERROR_STOP=1 -q -f "$f"
-
+# 00_stubs -> schema -> patch-01 -> patch-02 -> patch-03
+# -> 05_fixtures -> 10 -> 20 -> 30 -> 35 -> 40
+for f in "$STUBS" "$SCHEMA" "$PATCH1" "$PATCH2" "$PATCH3" "$FIXTURES" "$F10" "$F20" "$F30" "$F35"; do
+  echo ">> $f"; psql "$URL" -v ON_ERROR_STOP=1 -q -f "$f"
 done
 
 echo ">> tests/40_concurrency.sh"; bash tests/40_concurrency.sh
