@@ -20,12 +20,12 @@ URL="${PGURL%/*}/$DB"
 
 export PGURL="$URL"
 
-# ORDER MATTERS - current reality: only patch-03 exists as a file.
-# patch-01 and patch-02 are MISSING - do NOT add them back until their
-# original files are recovered and uploaded. run_all will fail if it
-# references a file that does not exist.
-# 00_stubs -> fc-schema-v3-final -> patch-03 -> 05_fixtures -> tests
-for f in tests/00_stubs.sql fc-schema-v3-final.sql patch-03-chef-only-recipes-costs.sql tests/05_fixtures.sql tests/10_functional.sql \
+# ORDER MATTERS - do not reorder without checking dependencies:
+# 00_stubs -> fc-schema-v3-final -> patch-01 -> patch-02 -> patch-03
+# -> 05_fixtures -> functional / recipes / security / concurrency-setup
+# All three patch files now exist in food-cost-v3/:
+# patch-01.sql, patch-02.sql, patch-03-chef-only-recipes-costs.sql
+for f in tests/00_stubs.sql fc-schema-v3-final.sql patch-01.sql patch-02.sql patch-03-chef-only-recipes-costs.sql tests/05_fixtures.sql tests/10_functional.sql \
 tests/20_recipes_production_periods.sql tests/30_security.sql tests/35_conc_setup.sql; do
 
 echo ">> $f"; psql "$URL" -v ON_ERROR_STOP=1 -q -f "$f"
