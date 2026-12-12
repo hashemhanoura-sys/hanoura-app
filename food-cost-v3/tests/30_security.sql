@@ -22,9 +22,6 @@ itemB := public.fc3_create_item(kb,'B-Item','g');
 perform public.fc3_set_opening_balance(kb,gen_random_uuid(),itemB,'2025-01-01',5,1);
 perform test.login(chefA);
 
-begin, perform test.login(chefB);, itemB := public.fc3_create_item(kb,'B-Item','g');, perform
-public.fc3_set_opening_balance(kb,gen_random_uuid(),itemB,'2025-01-01',5,1);, perform test.login(chefA);
-
 perform test.eq('SEC chefA sees no kitchen B items', (select count(*) from public.fc3_items where kitchen_id=kb),0);
 
 perform test.eq('SEC chefA sees no kitchen B balances', (select count(*) from public.fc3_item_balances where kitchen_id=kb),0);
