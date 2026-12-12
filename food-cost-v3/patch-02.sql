@@ -1,9 +1,11 @@
--- Hanoura Kitchen Pro - Food Cost V3 - patch-02 (FIXED)
--- Membership hardening + stock_levels checks
+-- Hanoura Kitchen Pro - Food Cost V3 - patch-02 (FIXED - FULL FILE)
+-- Membership hardening + stock checks on REAL objects
 -- REVIEW ONLY - DO NOT execute on production or existing Supabase project.
 -- Apply order (throw-away DB only):
 --   00_stubs.sql -> fc-schema-v3-final.sql -> patch-01 -> patch-02 -> patch-03 -> 05_fixtures.sql -> tests
 -- Idempotent: safe to run twice.
+-- NOTE: Earlier version checked for fc3_stock_levels which does NOT exist.
+-- Real objects in schema are fc3_post_stock_count (function) + fc3_stock_counts (table).
 
 \set ON_ERROR_STOP on
 
@@ -64,25 +66,27 @@ declare
   bad int;
   src text;
 begin
-  -- 4b) Diagnostic: list all stock objects to find the real name.
-  select string_agg(coalesce('func:' || proname, '') || coalesce(' table:' || relname, ''), ', ')
-    into src
-  from (
-    select proname, null::text as relname from pg_proc
-    where pronamespace = 'public'::regnamespace and proname ilike '%stock%'
-    union all
-    select null::text, relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public' and relname ilike '%stock%'
-  ) s;
-  raise exception 'patch-02 diagnostic: fc3_stock_levels function not found. Found stock objects: %', coalesce(src, '(none)');
-  -- 4b) fc3_stock_levels must exist and must check membership.
-  select pg_get_functiondef(oid) into src from pg_proc
-  where pronamespace = 'public'::regnamespace and proname = 'fc3_stock_levels' limit 1;
-  if src is null then
-    raise exception 'patch-02 post-check failed: fc3_stock_levels function not found - check schema';
+  -- 4a) fc3_kitchens must not keep tenant_read
+  select count(*) into bad from pg_policies
+  where schemaname = 'public' and tablename = 'fc3_kitchens' and policyname like '%tenant_read%';
+  if bad > 0 then
+    raise exception 'patch-02 post-check failed: fc3_kitchens still has tenant_read policy';
   end if;
-  if src not ilike '%fc3_role%' and src not ilike '%assert%' and src not ilike '%kitchen_members%' then
-    raise exception 'patch-02 post-check failed: fc3_stock_levels has no membership check in its body - fix it in fc-schema-v3-final.sql before staging';
+
+  -- 4b) Stock check on the REAL objects: fc3_post_stock_count + fc3_stock_counts.
+  select pg_get_functiondef(oid) into src from pg_proc
+  where pronamespace = 'public'::regnamespace and proname = 'fc3_post_stock_count' limit 1;
+  if src is null then
+    raise exception 'patch-02 post-check failed: fc3_post_stock_count function not found - check schema';
+  end if;
+  if src not ilike '%fc3_role%' and src not ilike '%assert%' and src not ilike '%kitchen_members%' and src not ilike '%auth.uid%' then
+    raise exception 'patch-02 post-check failed: fc3_post_stock_count has no membership check in its body';
+  end if;
+
+  -- fc3_stock_counts table must exist
+  if not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                 where n.nspname = 'public' and c.relname = 'fc3_stock_counts' and c.relkind = 'r') then
+    raise exception 'patch-02 post-check failed: fc3_stock_counts table not found - check schema';
   end if;
 
   -- 4c) Every SECURITY DEFINER fc3 function must pin search_path.
@@ -90,6 +94,4 @@ begin
   where n.nspname = 'public' and p.proname like 'fc3\_%' and p.prosecdef
     and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path=%';
   if bad > 0 then
-    raise exception 'patch-02 post-check failed: % SECURITY DEFINER fc3 functions without pinned search_path', bad;
-  end if;
-end $$;
+    raise exception 'patch-02 post-check failed: % SECURITY DEFINER fc3 functions
