@@ -96,3 +96,4 @@ begin
     if bad > 0 then
     raise exception 'patch-02 post-check failed: SECURITY DEFINER without pinned search_path';
   end if;
+end $$;
