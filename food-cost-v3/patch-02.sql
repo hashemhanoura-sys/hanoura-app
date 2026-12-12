@@ -93,5 +93,6 @@ begin
   select count(*) into bad from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname like 'fc3\_%' and p.prosecdef
     and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path=%';
-  if bad > 0 then
-    raise exception 'patch-02 post-check failed: % SECURITY DEFINER fc3 functions
+    if bad > 0 then
+    raise exception 'patch-02 post-check failed: SECURITY DEFINER without pinned search_path';
+  end if;
