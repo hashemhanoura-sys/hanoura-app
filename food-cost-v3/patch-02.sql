@@ -67,13 +67,11 @@ begin
   end loop;
 end $$;
 
--- 4) Post-checks: fail loudly if membership hardening is missing.
-do $$
+-- 4) Post-checks: fail loudly if membership hardening is do $$
 declare
-  bad int;
-  src text;
+  r record;
 begin
-  -- 4a) fc3_kitchens must have member-only policy, no tenant_read.
+  for r in select n.nspname as nsp, p.proname as proname, ...
   select count(*) into bad from pg_policies
   where schemaname = 'public' and tablename = 'fc3_kitchens' and policyname like '%tenant_read%';
   if bad > 0 then
