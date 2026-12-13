@@ -74,6 +74,50 @@ begin
   return 'total=' || v_total || ' failed=' || v_failed;
 end $$;
 
+
+-- 11. FIXED: exception helpers - test.throws / test.not_throws
+-- Usage: PERFORM test.throws('name', 'select ... that should fail', '%expected error%');
+create or replace function test.throws(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$
+declare v_msg text;
+begin
+  begin
+    execute p_sql;
+    perform test.ok(p_name, false, 'expected error like ' || coalesce(p_pattern,'') || ' but no error was thrown');
+  exception when others then
+    v_msg := sqlerrm;
+    perform test.ok(p_name, v_msg like coalesce(p_pattern, '%'), 'got: ' || v_msg || ' expected like: ' || coalesce(p_pattern,'%'));
+  end;
+end $$;
+
+create or replace function test.throws(p_name text, p_sql text) returns void language plpgsql volatile as $$
+begin
+  perform test.throws(p_name, p_sql, '%');
+end $$;
+
+create or replace function test.not_throws(p_name text, p_sql text) returns void language plpgsql volatile as $$
+declare v_msg text;
+begin
+  begin
+    execute p_sql;
+    perform test.ok(p_name, true);
+  exception when others then
+    v_msg := sqlerrm;
+    perform test.ok(p_name, false, 'unexpected error: ' || v_msg);
+  end;
+end $$;
+
+create or replace function test.expect_error(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$
+begin
+  perform test.throws(p_name, p_sql, p_pattern);
+end $$;
+
+-- 12. Extra value helpers that other test files may use
+create or replace function test.is_null(p_name text, p_value text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_value is null); end $$;
+create or replace function test.not_null(p_name text, p_value text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_value is not null); end $$;
+create or replace function test.is_true(p_name text, p_value boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, coalesce(p_value,false)); end $$;
+create or replace function test.is_false(p_name text, p_value boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, not coalesce(p_value,true)); end $$;
+
+
 -- Grants
 grant usage on schema test to anon, authenticated, service_role;
 grant select, insert, update, delete on table test.results to anon, authenticated, service_role;
@@ -100,3 +144,12 @@ grant execute on function test.pass(text) to anon, authenticated, service_role;
 grant execute on function test.note(text) to anon, authenticated, service_role;
 grant execute on function test.info(text) to anon, authenticated, service_role;
 grant execute on function test.summary() to anon, authenticated, service_role;
+
+grant execute on function test.throws(text, text, text) to anon, authenticated, service_role;
+grant execute on function test.throws(text, text) to anon, authenticated, service_role;
+grant execute on function test.not_throws(text, text) to anon, authenticated, service_role;
+grant execute on function test.expect_error(text, text, text) to anon, authenticated, service_role;
+grant execute on function test.is_null(text, text) to anon, authenticated, service_role;
+grant execute on function test.not_null(text, text) to anon, authenticated, service_role;
+grant execute on function test.is_true(text, boolean) to anon, authenticated, service_role;
+grant execute on function test.is_false(text, boolean) to anon, authenticated, service_role;
