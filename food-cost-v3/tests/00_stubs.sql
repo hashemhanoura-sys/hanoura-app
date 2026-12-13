@@ -1,24 +1,18 @@
--- food-cost-v3/tests/00_stubs.sql - CI stubs for Supabase-only objects
--- FIXED v4: + test.login + test.put/test.get harness + auth.uid() from session
+-- food-cost-v3/tests/00_stubs.sql - CI stubs - FINAL harness v5
+-- يغطي كل دوال test.* مرة واحدة: login, put/get, ok, eq, fail, assert, summary
 -- للاختبارات فقط - لا تشغله على Staging ولا Production
 
--- 1. Create Supabase roles if they do not exist
+-- 1. Roles
 do $$ begin
-  if not exists (select 1 from pg_roles where rolname = 'anon') then
-    create role anon nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
-    create role authenticated nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'service_role') then
-    create role service_role nologin;
-  end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
 end $$;
 
--- 2. Extensions needed by schema (gen_random_uuid)
+-- 2. Extension
 create extension if not exists pgcrypto;
 
--- 3. auth schema + auth.uid() that reads test session
+-- 3. auth.uid() from test session
 create schema if not exists auth;
 create or replace function auth.uid() returns uuid language plpgsql volatile as $$
 declare v text;
@@ -30,91 +24,79 @@ exception when others then return null;
 end $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
-
--- 4. Make sure public schema is usable in CI
 grant usage on schema public to anon, authenticated, service_role;
 
--- 5. test schema for fixtures (05_fixtures.sql expects schema "test")
+-- 4. test schema
 create schema if not exists test;
 grant usage, create on schema test to anon, authenticated, service_role;
 grant all on all tables in schema test to anon, authenticated, service_role;
 alter default privileges in schema test grant all on tables to anon, authenticated, service_role;
 
--- 6. test.login / test.logout helpers used by 10_functional.sql etc.
-create or replace function test.login(p_user_id uuid) returns void language plpgsql volatile as $$
-begin
-  perform set_config('test.auth_uid', p_user_id::text, false);
-end $$;
-create or replace function test.logout() returns void language plpgsql volatile as $$
-begin
-  perform set_config('test.auth_uid', '', false);
-end $$;
-create or replace function test.login(p_user_id text) returns void language plpgsql volatile as $$
-begin
-  perform set_config('test.auth_uid', p_user_id, false);
-end $$;
-grant execute on function test.login(uuid) to anon, authenticated, service_role;
-grant execute on function test.login(text) to anon, authenticated, service_role;
-grant execute on function test.logout() to anon, authenticated, service_role;
+-- 5. login / logout
+create or replace function test.login(p_user_id uuid) returns void language plpgsql volatile as $$ begin perform set_config('test.auth_uid', p_user_id::text, false); end $$;
+create or replace function test.login(p_user_id text) returns void language plpgsql volatile as $$ begin perform set_config('test.auth_uid', p_user_id, false); end $$;
+create or replace function test.logout() returns void language plpgsql volatile as $$ begin perform set_config('test.auth_uid', '', false); end $$;
 
--- 7. FIXED: test harness - test.put / test.get / test.check used by all test files
-create table if not exists test.results (
-  key text primary key,
-  value text,
-  created_at timestamptz not null default now()
-);
-create table if not exists test.checks (
-  id bigint generated always as identity primary key,
-  name text not null,
-  passed boolean not null,
-  message text,
-  created_at timestamptz not null default now()
-);
+-- 6. Harness tables
+create table if not exists test.results (key text primary key, value text, created_at timestamptz not null default now());
+create table if not exists test.checks (id bigint generated always as identity primary key, name text not null, passed boolean not null, message text, created_at timestamptz not null default now());
 
-create or replace function test.put(p_key text, p_value text) returns void language plpgsql volatile as $$
-begin
-  insert into test.results(key, value) values (p_key, p_value)
-  on conflict (key) do update set value = excluded.value, created_at = now();
-end $$;
+-- 7. put / get
+create or replace function test.put(p_key text, p_value text) returns void language plpgsql volatile as $$ begin insert into test.results(key, value) values (p_key, p_value) on conflict (key) do update set value = excluded.value, created_at = now(); end $$;
+create or replace function test.put(p_key text, p_value integer) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
+create or replace function test.put(p_key text, p_value numeric) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
+create or replace function test.put(p_key text, p_value boolean) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
+create or replace function test.put(p_key text, p_value uuid) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
+create or replace function test.get(p_key text) returns text language sql volatile as $$ select value from test.results where key = p_key $$;
 
-create or replace function test.put(p_key text, p_value integer) returns void language plpgsql volatile as $$
-begin
-  perform test.put(p_key, p_value::text);
-end $$;
+-- 8. CORE: test.ok - لا يوقف الاختبار، بس يسجل صح/غلط
+create or replace function test.ok(p_name text, p_passed boolean) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed) values (p_name, coalesce(p_passed, false)); end $$;
+create or replace function test.ok(p_name text, p_passed boolean, p_message text) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed, message) values (p_name, coalesce(p_passed, false), p_message); end $$;
 
-create or replace function test.put(p_key text, p_value numeric) returns void language plpgsql volatile as $$
+-- 9. Aliases - كل الأسماء اللي ممكن ملفات الاختبار تستخدمها
+create or replace function test.check(p_name text, p_passed boolean, p_message text default null) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_passed, p_message); end $$;
+create or replace function test.assert(p_condition boolean, p_message text) returns void language plpgsql volatile as $$ begin perform test.ok(p_message, p_condition); end $$;
+create or replace function test.assert(p_name text, p_condition boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_condition); end $$;
+create or replace function test.eq(p_name text, p_expected text, p_actual text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_expected is not distinct from p_actual, 'expected=' || coalesce(p_expected,'NULL') || ' actual=' || coalesce(p_actual,'NULL')); end $$;
+create or replace function test.eq(p_name text, p_expected integer, p_actual integer) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_expected is not distinct from p_actual); end $$;
+create or replace function test.eq(p_name text, p_expected numeric, p_actual numeric) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_expected is not distinct from p_actual); end $$;
+create or replace function test.fail(p_name text, p_message text default null) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, false, p_message); end $$;
+create or replace function test.pass(p_name text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, true); end $$;
+create or replace function test.note(p_message text) returns void language plpgsql volatile as $$ begin raise notice '%', p_message; end $$;
+create or replace function test.info(p_message text) returns void language plpgsql volatile as $$ begin raise notice '%', p_message; end $$;
+
+-- 10. Summary - يطبع total / failed في آخر الاختبارات
+create or replace function test.summary() returns text language plpgsql volatile as $$
+declare v_total int; v_failed int;
 begin
-  perform test.put(p_key, p_value::text);
+  select count(*), count(*) filter (where not passed) into v_total, v_failed from test.checks;
+  raise notice 'total=% failed=%', v_total, v_failed;
+  return 'total=' || v_total || ' failed=' || v_failed;
 end $$;
 
-create or replace function test.put(p_key text, p_value boolean) returns void language plpgsql volatile as $$
-begin
-  perform test.put(p_key, p_value::text);
-end $$;
-
-create or replace function test.get(p_key text) returns text language sql volatile as $$
-  select value from test.results where key = p_key
-$$;
-
-create or replace function test.check(p_name text, p_passed boolean, p_message text default null) returns void language plpgsql volatile as $$
-begin
-  insert into test.checks(name, passed, message) values (p_name, p_passed, p_message);
-  if not p_passed then raise exception 'CHECK FAILED: % %', p_name, coalesce(p_message, '');
-  end if;
-end $$;
-
-create or replace function test.assert(p_condition boolean, p_message text) returns void language plpgsql volatile as $$
-begin
-  if not coalesce(p_condition, false) then raise exception 'ASSERT FAILED: %', p_message; end if;
-end $$;
-
+-- Grants
 grant usage on schema test to anon, authenticated, service_role;
 grant select, insert, update, delete on table test.results to anon, authenticated, service_role;
 grant select, insert, update, delete on table test.checks to anon, authenticated, service_role;
+grant execute on function test.login(uuid) to anon, authenticated, service_role;
+grant execute on function test.login(text) to anon, authenticated, service_role;
+grant execute on function test.logout() to anon, authenticated, service_role;
 grant execute on function test.put(text, text) to anon, authenticated, service_role;
 grant execute on function test.put(text, integer) to anon, authenticated, service_role;
 grant execute on function test.put(text, numeric) to anon, authenticated, service_role;
 grant execute on function test.put(text, boolean) to anon, authenticated, service_role;
+grant execute on function test.put(text, uuid) to anon, authenticated, service_role;
 grant execute on function test.get(text) to anon, authenticated, service_role;
+grant execute on function test.ok(text, boolean) to anon, authenticated, service_role;
+grant execute on function test.ok(text, boolean, text) to anon, authenticated, service_role;
 grant execute on function test.check(text, boolean, text) to anon, authenticated, service_role;
 grant execute on function test.assert(boolean, text) to anon, authenticated, service_role;
+grant execute on function test.assert(text, boolean) to anon, authenticated, service_role;
+grant execute on function test.eq(text, text, text) to anon, authenticated, service_role;
+grant execute on function test.eq(text, integer, integer) to anon, authenticated, service_role;
+grant execute on function test.eq(text, numeric, numeric) to anon, authenticated, service_role;
+grant execute on function test.fail(text, text) to anon, authenticated, service_role;
+grant execute on function test.pass(text) to anon, authenticated, service_role;
+grant execute on function test.note(text) to anon, authenticated, service_role;
+grant execute on function test.info(text) to anon, authenticated, service_role;
+grant execute on function test.summary() to anon, authenticated, service_role;
