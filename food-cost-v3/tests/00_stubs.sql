@@ -145,7 +145,93 @@ grant execute on function test.note(text) to anon, authenticated, service_role;
 grant execute on function test.info(text) to anon, authenticated, service_role;
 grant execute on function test.summary() to anon, authenticated, service_role;
 
+
+-- 13. FIXED: test user helpers - test.admin / test.chef / test.cook
+-- Fixtures + tests use these to get a stable uuid AND login as that user.
+-- Deterministic uuids so fixtures and tests see the SAME user.
+create or replace function test.admin() returns uuid language plpgsql volatile as $$
+declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('admin', v::text);
+  return v;
+end $$;
+
+create or replace function test.chef() returns uuid language plpgsql volatile as $$
+declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('chef', v::text);
+  return v;
+end $$;
+
+create or replace function test.cook() returns uuid language plpgsql volatile as $$
+declare v uuid := '33333333-3333-3333-3333-333333333333'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('cook', v::text);
+  return v;
+end $$;
+
+-- Aliases that other test files may use (same users, no double-login confusion)
+create or replace function test.admin_id() returns uuid language sql volatile as $$ select '11111111-1111-1111-1111-111111111111'::uuid $$;
+create or replace function test.chef_id() returns uuid language sql volatile as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
+create or replace function test.cook_id() returns uuid language sql volatile as $$ select '33333333-3333-3333-3333-333333333333'::uuid $$;
+create or replace function test.as_admin() returns uuid language plpgsql volatile as $$ begin return test.admin(); end $$;
+create or replace function test.as_chef() returns uuid language plpgsql volatile as $$ begin return test.chef(); end $$;
+create or replace function test.as_cook() returns uuid language plpgsql volatile as $$ begin return test.cook(); end $$;
+create or replace function test.user(p_role text) returns uuid language plpgsql volatile as $$
+begin
+  if lower(p_role) = 'admin' then return test.admin(); end if;
+  if lower(p_role) = 'cook' then return test.cook(); end if;
+  return test.chef();
+end $$;
+
+
 grant execute on function test.throws(text, text, text) to anon, authenticated, service_role;
+
+-- 13. FIXED: test user helpers - test.admin / test.chef / test.cook
+-- Fixtures + tests use these to get a stable uuid AND login as that user.
+-- Deterministic uuids so fixtures and tests see the SAME user.
+create or replace function test.admin() returns uuid language plpgsql volatile as $$
+declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('admin', v::text);
+  return v;
+end $$;
+
+create or replace function test.chef() returns uuid language plpgsql volatile as $$
+declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('chef', v::text);
+  return v;
+end $$;
+
+create or replace function test.cook() returns uuid language plpgsql volatile as $$
+declare v uuid := '33333333-3333-3333-3333-333333333333'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('cook', v::text);
+  return v;
+end $$;
+
+-- Aliases that other test files may use (same users, no double-login confusion)
+create or replace function test.admin_id() returns uuid language sql volatile as $$ select '11111111-1111-1111-1111-111111111111'::uuid $$;
+create or replace function test.chef_id() returns uuid language sql volatile as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
+create or replace function test.cook_id() returns uuid language sql volatile as $$ select '33333333-3333-3333-3333-333333333333'::uuid $$;
+create or replace function test.as_admin() returns uuid language plpgsql volatile as $$ begin return test.admin(); end $$;
+create or replace function test.as_chef() returns uuid language plpgsql volatile as $$ begin return test.chef(); end $$;
+create or replace function test.as_cook() returns uuid language plpgsql volatile as $$ begin return test.cook(); end $$;
+create or replace function test.user(p_role text) returns uuid language plpgsql volatile as $$
+begin
+  if lower(p_role) = 'admin' then return test.admin(); end if;
+  if lower(p_role) = 'cook' then return test.cook(); end if;
+  return test.chef();
+end $$;
+
+
 grant execute on function test.throws(text, text) to anon, authenticated, service_role;
 grant execute on function test.not_throws(text, text) to anon, authenticated, service_role;
 grant execute on function test.expect_error(text, text, text) to anon, authenticated, service_role;
@@ -153,3 +239,14 @@ grant execute on function test.is_null(text, text) to anon, authenticated, servi
 grant execute on function test.not_null(text, text) to anon, authenticated, service_role;
 grant execute on function test.is_true(text, boolean) to anon, authenticated, service_role;
 grant execute on function test.is_false(text, boolean) to anon, authenticated, service_role;
+
+grant execute on function test.admin() to anon, authenticated, service_role;
+grant execute on function test.chef() to anon, authenticated, service_role;
+grant execute on function test.cook() to anon, authenticated, service_role;
+grant execute on function test.admin_id() to anon, authenticated, service_role;
+grant execute on function test.chef_id() to anon, authenticated, service_role;
+grant execute on function test.cook_id() to anon, authenticated, service_role;
+grant execute on function test.as_admin() to anon, authenticated, service_role;
+grant execute on function test.as_chef() to anon, authenticated, service_role;
+grant execute on function test.as_cook() to anon, authenticated, service_role;
+grant execute on function test.user(text) to anon, authenticated, service_role;
