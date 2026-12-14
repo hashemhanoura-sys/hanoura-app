@@ -1,5 +1,4 @@
--- food-cost-v3/tests/00_stubs.sql - CI stubs - FINAL harness v5
--- يغطي كل دوال test.* مرة واحدة: login, put/get, ok, eq, fail, assert, summary
+-- food-cost-v3/tests/00_stubs.sql - CI stubs - FINAL harness
 -- للاختبارات فقط - لا تشغله على Staging ولا Production
 
 -- 1. Roles
@@ -12,7 +11,7 @@ end $$;
 -- 2. Extension
 create extension if not exists pgcrypto;
 
--- 3. auth.uid() from test session
+-- 3. auth.uid()
 create schema if not exists auth;
 create or replace function auth.uid() returns uuid language plpgsql volatile as $$
 declare v text;
@@ -22,9 +21,6 @@ begin
   return v::uuid;
 exception when others then return null;
 end $$;
-grant usage on schema auth to anon, authenticated, service_role;
-grant execute on function auth.uid() to anon, authenticated, service_role;
-grant usage on schema public to anon, authenticated, service_role;
 
 -- 4. test schema
 create schema if not exists test;
@@ -49,11 +45,11 @@ create or replace function test.put(p_key text, p_value boolean) returns void la
 create or replace function test.put(p_key text, p_value uuid) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
 create or replace function test.get(p_key text) returns text language sql volatile as $$ select value from test.results where key = p_key $$;
 
--- 8. CORE: test.ok - لا يوقف الاختبار، بس يسجل صح/غلط
+-- 8. test.ok - لا يوقف الاختبار، بس يسجل صح/غلط
 create or replace function test.ok(p_name text, p_passed boolean) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed) values (p_name, coalesce(p_passed, false)); end $$;
 create or replace function test.ok(p_name text, p_passed boolean, p_message text) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed, message) values (p_name, coalesce(p_passed, false), p_message); end $$;
 
--- 9. Aliases - كل الأسماء اللي ممكن ملفات الاختبار تستخدمها
+-- 9. Aliases
 create or replace function test.check(p_name text, p_passed boolean, p_message text default null) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_passed, p_message); end $$;
 create or replace function test.assert(p_condition boolean, p_message text) returns void language plpgsql volatile as $$ begin perform test.ok(p_message, p_condition); end $$;
 create or replace function test.assert(p_name text, p_condition boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_condition); end $$;
@@ -65,7 +61,7 @@ create or replace function test.pass(p_name text) returns void language plpgsql 
 create or replace function test.note(p_message text) returns void language plpgsql volatile as $$ begin raise notice '%', p_message; end $$;
 create or replace function test.info(p_message text) returns void language plpgsql volatile as $$ begin raise notice '%', p_message; end $$;
 
--- 10. Summary - يطبع total / failed في آخر الاختبارات
+-- 10. Summary
 create or replace function test.summary() returns text language plpgsql volatile as $$
 declare v_total int; v_failed int;
 begin
@@ -74,9 +70,7 @@ begin
   return 'total=' || v_total || ' failed=' || v_failed;
 end $$;
 
-
--- 11. FIXED: exception helpers - test.throws / test.not_throws
--- Usage: PERFORM test.throws('name', 'select ... that should fail', '%expected error%');
+-- 11. test.throws / not_throws
 create or replace function test.throws(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$
 declare v_msg text;
 begin
@@ -88,12 +82,7 @@ begin
     perform test.ok(p_name, v_msg like coalesce(p_pattern, '%'), 'got: ' || v_msg || ' expected like: ' || coalesce(p_pattern,'%'));
   end;
 end $$;
-
-create or replace function test.throws(p_name text, p_sql text) returns void language plpgsql volatile as $$
-begin
-  perform test.throws(p_name, p_sql, '%');
-end $$;
-
+create or replace function test.throws(p_name text, p_sql text) returns void language plpgsql volatile as $$ begin perform test.throws(p_name, p_sql, '%'); end $$;
 create or replace function test.not_throws(p_name text, p_sql text) returns void language plpgsql volatile as $$
 declare v_msg text;
 begin
@@ -105,20 +94,75 @@ begin
     perform test.ok(p_name, false, 'unexpected error: ' || v_msg);
   end;
 end $$;
-
-create or replace function test.expect_error(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$
-begin
-  perform test.throws(p_name, p_sql, p_pattern);
-end $$;
-
--- 12. Extra value helpers that other test files may use
+create or replace function test.expect_error(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$ begin perform test.throws(p_name, p_sql, p_pattern); end $$;
 create or replace function test.is_null(p_name text, p_value text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_value is null); end $$;
 create or replace function test.not_null(p_name text, p_value text) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, p_value is not null); end $$;
 create or replace function test.is_true(p_name text, p_value boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, coalesce(p_value,false)); end $$;
 create or replace function test.is_false(p_name text, p_value boolean) returns void language plpgsql volatile as $$ begin perform test.ok(p_name, not coalesce(p_value,true)); end $$;
 
+-- 12. test.admin / chef / cook
+create or replace function test.admin() returns uuid language plpgsql volatile as $$
+declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('admin', v::text);
+  return v;
+end $$;
+create or replace function test.chef() returns uuid language plpgsql volatile as $$
+declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('chef', v::text);
+  return v;
+end $$;
+create or replace function test.cook() returns uuid language plpgsql volatile as $$
+declare v uuid := '33333333-3333-3333-3333-333333333333'::uuid;
+begin
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('cook', v::text);
+  return v;
+end $$;
+create or replace function test.admin_id() returns uuid language sql volatile as $$ select '11111111-1111-1111-1111-111111111111'::uuid $$;
+create or replace function test.chef_id() returns uuid language sql volatile as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
+create or replace function test.cook_id() returns uuid language sql volatile as $$ select '33333333-3333-3333-3333-333333333333'::uuid $$;
+create or replace function test.as_admin() returns uuid language plpgsql volatile as $$ begin return test.admin(); end $$;
+create or replace function test.as_chef() returns uuid language plpgsql volatile as $$ begin return test.chef(); end $$;
+create or replace function test.as_cook() returns uuid language plpgsql volatile as $$ begin return test.cook(); end $$;
+create or replace function test.user(p_role text) returns uuid language plpgsql volatile as $$
+begin
+  if lower(p_role) = 'admin' then return test.admin(); end if;
+  if lower(p_role) = 'cook' then return test.cook(); end if;
+  return test.chef();
+end $$;
+
+-- 13. test.id
+create or replace function test.id(p_key text) returns uuid language plpgsql volatile as $$
+declare v text; v_uuid uuid;
+begin
+  select value into v from test.results where key = p_key;
+  if v is not null and v <> '' then
+    begin return v::uuid; exception when others then null; end;
+  end if;
+  v_uuid := gen_random_uuid();
+  perform test.put(p_key, v_uuid::text);
+  return v_uuid;
+end $$;
+create or replace function test.id(p_key text, p_value uuid) returns uuid language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); return p_value; end $$;
+create or replace function test.uuid(p_key text) returns uuid language plpgsql volatile as $$ begin return test.id(p_key); end $$;
+create or replace function test.get_id(p_key text) returns uuid language plpgsql volatile as $$ begin return test.id(p_key); end $$;
+create or replace function test.get_uuid(p_key text) returns uuid language plpgsql volatile as $$ begin return test.id(p_key); end $$;
+create or replace function test.get_uuid(p_key text, p_default uuid) returns uuid language plpgsql volatile as $$
+declare v text;
+begin
+  select value into v from test.results where key = p_key;
+  if v is not null and v <> '' then return v::uuid; end if;
+  return p_default;
+end $$;
 
 -- Grants
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema test to anon, authenticated, service_role;
 grant select, insert, update, delete on table test.results to anon, authenticated, service_role;
 grant select, insert, update, delete on table test.checks to anon, authenticated, service_role;
@@ -144,94 +188,7 @@ grant execute on function test.pass(text) to anon, authenticated, service_role;
 grant execute on function test.note(text) to anon, authenticated, service_role;
 grant execute on function test.info(text) to anon, authenticated, service_role;
 grant execute on function test.summary() to anon, authenticated, service_role;
-
-
--- 13. FIXED: test user helpers - test.admin / test.chef / test.cook
--- Fixtures + tests use these to get a stable uuid AND login as that user.
--- Deterministic uuids so fixtures and tests see the SAME user.
-create or replace function test.admin() returns uuid language plpgsql volatile as $$
-declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('admin', v::text);
-  return v;
-end $$;
-
-create or replace function test.chef() returns uuid language plpgsql volatile as $$
-declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('chef', v::text);
-  return v;
-end $$;
-
-create or replace function test.cook() returns uuid language plpgsql volatile as $$
-declare v uuid := '33333333-3333-3333-3333-333333333333'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('cook', v::text);
-  return v;
-end $$;
-
--- Aliases that other test files may use (same users, no double-login confusion)
-create or replace function test.admin_id() returns uuid language sql volatile as $$ select '11111111-1111-1111-1111-111111111111'::uuid $$;
-create or replace function test.chef_id() returns uuid language sql volatile as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
-create or replace function test.cook_id() returns uuid language sql volatile as $$ select '33333333-3333-3333-3333-333333333333'::uuid $$;
-create or replace function test.as_admin() returns uuid language plpgsql volatile as $$ begin return test.admin(); end $$;
-create or replace function test.as_chef() returns uuid language plpgsql volatile as $$ begin return test.chef(); end $$;
-create or replace function test.as_cook() returns uuid language plpgsql volatile as $$ begin return test.cook(); end $$;
-create or replace function test.user(p_role text) returns uuid language plpgsql volatile as $$
-begin
-  if lower(p_role) = 'admin' then return test.admin(); end if;
-  if lower(p_role) = 'cook' then return test.cook(); end if;
-  return test.chef();
-end $$;
-
-
 grant execute on function test.throws(text, text, text) to anon, authenticated, service_role;
-
--- 13. FIXED: test user helpers - test.admin / test.chef / test.cook
--- Fixtures + tests use these to get a stable uuid AND login as that user.
--- Deterministic uuids so fixtures and tests see the SAME user.
-create or replace function test.admin() returns uuid language plpgsql volatile as $$
-declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('admin', v::text);
-  return v;
-end $$;
-
-create or replace function test.chef() returns uuid language plpgsql volatile as $$
-declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('chef', v::text);
-  return v;
-end $$;
-
-create or replace function test.cook() returns uuid language plpgsql volatile as $$
-declare v uuid := '33333333-3333-3333-3333-333333333333'::uuid;
-begin
-  perform set_config('test.auth_uid', v::text, false);
-  perform test.put('cook', v::text);
-  return v;
-end $$;
-
--- Aliases that other test files may use (same users, no double-login confusion)
-create or replace function test.admin_id() returns uuid language sql volatile as $$ select '11111111-1111-1111-1111-111111111111'::uuid $$;
-create or replace function test.chef_id() returns uuid language sql volatile as $$ select '22222222-2222-2222-2222-222222222222'::uuid $$;
-create or replace function test.cook_id() returns uuid language sql volatile as $$ select '33333333-3333-3333-3333-333333333333'::uuid $$;
-create or replace function test.as_admin() returns uuid language plpgsql volatile as $$ begin return test.admin(); end $$;
-create or replace function test.as_chef() returns uuid language plpgsql volatile as $$ begin return test.chef(); end $$;
-create or replace function test.as_cook() returns uuid language plpgsql volatile as $$ begin return test.cook(); end $$;
-create or replace function test.user(p_role text) returns uuid language plpgsql volatile as $$
-begin
-  if lower(p_role) = 'admin' then return test.admin(); end if;
-  if lower(p_role) = 'cook' then return test.cook(); end if;
-  return test.chef();
-end $$;
-
-
 grant execute on function test.throws(text, text) to anon, authenticated, service_role;
 grant execute on function test.not_throws(text, text) to anon, authenticated, service_role;
 grant execute on function test.expect_error(text, text, text) to anon, authenticated, service_role;
@@ -239,7 +196,6 @@ grant execute on function test.is_null(text, text) to anon, authenticated, servi
 grant execute on function test.not_null(text, text) to anon, authenticated, service_role;
 grant execute on function test.is_true(text, boolean) to anon, authenticated, service_role;
 grant execute on function test.is_false(text, boolean) to anon, authenticated, service_role;
-
 grant execute on function test.admin() to anon, authenticated, service_role;
 grant execute on function test.chef() to anon, authenticated, service_role;
 grant execute on function test.cook() to anon, authenticated, service_role;
@@ -250,3 +206,9 @@ grant execute on function test.as_admin() to anon, authenticated, service_role;
 grant execute on function test.as_chef() to anon, authenticated, service_role;
 grant execute on function test.as_cook() to anon, authenticated, service_role;
 grant execute on function test.user(text) to anon, authenticated, service_role;
+grant execute on function test.id(text) to anon, authenticated, service_role;
+grant execute on function test.id(text, uuid) to anon, authenticated, service_role;
+grant execute on function test.uuid(text) to anon, authenticated, service_role;
+grant execute on function test.get_id(text) to anon, authenticated, service_role;
+grant execute on function test.get_uuid(text) to anon, authenticated, service_role;
+grant execute on function test.get_uuid(text, uuid) to anon, authenticated, service_role;
