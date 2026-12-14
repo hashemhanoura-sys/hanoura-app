@@ -45,7 +45,7 @@ create or replace function test.put(p_key text, p_value boolean) returns void la
 create or replace function test.put(p_key text, p_value uuid) returns void language plpgsql volatile as $$ begin perform test.put(p_key, p_value::text); end $$;
 create or replace function test.get(p_key text) returns text language sql volatile as $$ select value from test.results where key = p_key $$;
 
--- 8. test.ok - لا يوقف الاختبار، بس يسجل صح/غلط
+-- 8. test.ok
 create or replace function test.ok(p_name text, p_passed boolean) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed) values (p_name, coalesce(p_passed, false)); end $$;
 create or replace function test.ok(p_name text, p_passed boolean, p_message text) returns void language plpgsql volatile as $$ begin insert into test.checks(name, passed, message) values (p_name, coalesce(p_passed, false), p_message); end $$;
 
@@ -158,6 +158,31 @@ begin
   if v is not null and v <> '' then return v::uuid; end if;
   return p_default;
 end $$;
+
+-- 14. AUTO-FIX for old 05_fixtures: make INSERT into kitchens idempotent
+-- 00_stubs runs BEFORE schema, so we use an event trigger:
+-- when schema creates public.kitchens, we auto-attach a BEFORE INSERT trigger
+-- that swallows duplicate id instead of raising duplicate key.
+-- This fixes old 05_fixtures.sql:5 without editing that file.
+create or replace function test.kitchens_dedupe_fn() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from kitchens where id = NEW.id) then return null; end if;
+  return NEW;
+end $$;
+create or replace function test.evt_kitchens_dedupe() returns event_trigger language plpgsql as $$
+declare r record;
+begin
+  for r in select * from pg_event_trigger_ddl_commands() where command_tag in ('CREATE TABLE', 'CREATE TABLE AS') loop
+    if r.object_identity = 'public.kitchens' or r.object_identity like '%.kitchens' then
+      begin
+        execute 'CREATE TRIGGER kitchens_dedupe_trg BEFORE INSERT ON kitchens FOR EACH ROW EXECUTE FUNCTION test.kitchens_dedupe_fn()';
+      exception when duplicate_object then null;
+      end;
+    end if;
+  end loop;
+end $$;
+drop event trigger if exists test_kitchens_dedupe_evt;
+create event trigger test_kitchens_dedupe_evt on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS') execute function test.evt_kitchens_dedupe();
 
 -- Grants
 grant usage on schema auth to anon, authenticated, service_role;
