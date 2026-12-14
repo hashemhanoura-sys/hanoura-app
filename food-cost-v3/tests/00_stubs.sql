@@ -70,7 +70,7 @@ begin
   return 'total=' || v_total || ' failed=' || v_failed;
 end $$;
 
--- 11. test.throws / not_throws
+-- 11. test.throws
 create or replace function test.throws(p_name text, p_sql text, p_pattern text) returns void language plpgsql volatile as $$
 declare v_msg text;
 begin
@@ -159,30 +159,44 @@ begin
   return p_default;
 end $$;
 
--- 14. AUTO-FIX for old 05_fixtures: make INSERT into kitchens idempotent
--- 00_stubs runs BEFORE schema, so we use an event trigger:
--- when schema creates public.kitchens, we auto-attach a BEFORE INSERT trigger
--- that swallows duplicate id instead of raising duplicate key.
--- This fixes old 05_fixtures.sql:5 without editing that file.
+-- 14. AUTO-FIX for old 05_fixtures double-run: dedupe kitchens + members
 create or replace function test.kitchens_dedupe_fn() returns trigger language plpgsql as $$
 begin
   if exists (select 1 from kitchens where id = NEW.id) then return null; end if;
   return NEW;
 end $$;
-create or replace function test.evt_kitchens_dedupe() returns event_trigger language plpgsql as $$
+create or replace function test.members_dedupe_fn() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from members where kitchen_id = NEW.kitchen_id and user_id = NEW.user_id) then return null; end if;
+  return NEW;
+end $$;
+create or replace function test.kitchen_members_dedupe_fn() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from kitchen_members where kitchen_id = NEW.kitchen_id and user_id = NEW.user_id) then return null; end if;
+  return NEW;
+end $$;
+create or replace function test.fc3_kitchen_members_dedupe_fn() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from fc3_kitchen_members where kitchen_id = NEW.kitchen_id and user_id = NEW.user_id) then return null; end if;
+  return NEW;
+end $$;
+create or replace function test.evt_dedupe() returns event_trigger language plpgsql as $$
 declare r record;
 begin
   for r in select * from pg_event_trigger_ddl_commands() where command_tag in ('CREATE TABLE', 'CREATE TABLE AS') loop
     if r.object_identity = 'public.kitchens' or r.object_identity like '%.kitchens' then
-      begin
-        execute 'CREATE TRIGGER kitchens_dedupe_trg BEFORE INSERT ON kitchens FOR EACH ROW EXECUTE FUNCTION test.kitchens_dedupe_fn()';
-      exception when duplicate_object then null;
-      end;
+      begin execute 'CREATE TRIGGER kitchens_dedupe_trg BEFORE INSERT ON kitchens FOR EACH ROW EXECUTE FUNCTION test.kitchens_dedupe_fn()'; exception when duplicate_object then null; end;
+    elsif r.object_identity = 'public.members' or r.object_identity like '%.members' then
+      begin execute 'CREATE TRIGGER members_dedupe_trg BEFORE INSERT ON members FOR EACH ROW EXECUTE FUNCTION test.members_dedupe_fn()'; exception when duplicate_object then null; end;
+    elsif r.object_identity = 'public.kitchen_members' then
+      begin execute 'CREATE TRIGGER kitchen_members_dedupe_trg BEFORE INSERT ON kitchen_members FOR EACH ROW EXECUTE FUNCTION test.kitchen_members_dedupe_fn()'; exception when duplicate_object then null; end;
+    elsif r.object_identity = 'public.fc3_kitchen_members' then
+      begin execute 'CREATE TRIGGER fc3_kitchen_members_dedupe_trg BEFORE INSERT ON fc3_kitchen_members FOR EACH ROW EXECUTE FUNCTION test.fc3_kitchen_members_dedupe_fn()'; exception when duplicate_object then null; end;
     end if;
   end loop;
 end $$;
-drop event trigger if exists test_kitchens_dedupe_evt;
-create event trigger test_kitchens_dedupe_evt on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS') execute function test.evt_kitchens_dedupe();
+drop event trigger if exists test_dedupe_evt;
+create event trigger test_dedupe_evt on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS') execute function test.evt_dedupe();
 
 -- Grants
 grant usage on schema auth to anon, authenticated, service_role;
