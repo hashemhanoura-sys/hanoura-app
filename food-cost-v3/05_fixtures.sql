@@ -2,30 +2,28 @@
 -- للاختبارات فقط - لا تشغله على Staging ولا Production
 -- يصلح: duplicate key kitchens_pkey (aaaaaaaa-...)
 
--- 1. تنظيف أي بقايا من رن قديم بنفس الهوية، عشان ما يضرب duplicate
+-- 1. تنظيف قبل الإدخال - عشان لو run_all شغّل الملف مرتين ما يضرب
 delete from fc3_kitchen_members where kitchen_id = 'aaaaaaaa-0000-0000-0000-00000000000a';
-delete from fc3_kitchen_members where kitchen_id = test.id('chk');
+delete from kitchen_members where kitchen_id = 'aaaaaaaa-0000-0000-0000-00000000000a';
 delete from kitchens where id = 'aaaaaaaa-0000-0000-0000-00000000000a';
 
--- 2. المطبخ الرئيسي للاختبارات - نفس الهوية اللي كل الاختبارات بتتوقعها
+-- 2. المطبخ الرئيسي
 insert into kitchens (id, name)
 values ('aaaaaaaa-0000-0000-0000-00000000000a', 'Test Kitchen')
 on conflict (id) do update set name = excluded.name;
 
--- 3. خزّن هوية المطبخ بكل الأسماء اللي الاختبارات ممكن تستخدمها
+-- 3. خزّن هوية المطبخ بكل الأسماء اللي الاختبارات بتستخدمها
 select test.put('chk', 'aaaaaaaa-0000-0000-0000-00000000000a');
 select test.put('kitchen', 'aaaaaaaa-0000-0000-0000-00000000000a');
 select test.put('kitchen_id', 'aaaaaaaa-0000-0000-0000-00000000000a');
 select test.id('chk', 'aaaaaaaa-0000-0000-0000-00000000000a');
 
--- 4. المستخدمين - نفس الهويات الثابتة من 00_stubs
--- admin = 11111111-..., chef = 22222222-..., cook = 33333333-...
+-- 4. المستخدمين
 select test.admin();
 select test.chef();
 select test.cook();
 
--- 5. أعضاء المطبخ - chef و cook و admin، مع on conflict عشان ما يضرب مرتين
--- إذا جدول الأعضاء عندك اسمه غير fc3_kitchen_members، بدّل الاسم فقط هنا
+-- 5. أعضاء المطبخ
 do $$ begin
   if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fc3_kitchen_members') then
     insert into fc3_kitchen_members (kitchen_id, user_id, role)
@@ -44,5 +42,5 @@ do $$ begin
   end if;
 end $$;
 
--- 6. سجّل دخول كشيف عشان باقي الاختبارات تبدأ كشيف
+-- 6. ابدأ كشيف
 select test.chef();
