@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# food-cost-v3/tests/run_all.sh - FIXED: no double-run + FIXED schema + localhost
+# food-cost-v3/tests/run_all.sh - FIXED: accepts FIXED schema + PGHOST=localhost for CI
 set -euo pipefail
 
+# --- CI Postgres connection defaults (GitHub Actions service) ---
+# In GitHub Actions postgres runs as a service on localhost:5432 via TCP, NOT via local socket.
 export PGHOST="${PGHOST:-localhost}"
 export PGPORT="${PGPORT:-5432}"
 export PGUSER="${PGUSER:-postgres}"
 export PGPASSWORD="${PGPASSWORD:-postgres}"
 export PGDATABASE="${PGDATABASE:-postgres}"
 
+# Resolve repo root: script is in food-cost-v3/tests/
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FC3_DIR="$(dirname "$SCRIPT_DIR")"
 if [ ! -d "$FC3_DIR" ]; then FC3_DIR="food-cost-v3"; fi
@@ -55,10 +58,16 @@ for p in "patch-01" "patch-02" "patch-03-chef-only-recipes-costs" "patch-04-chef
   fi
 done
 
-# FIX: dedupe - sort -u عشان كل ملف ينrun مرة وحدة بس، مو مرتين
-for t in $(printf "%s\n" "$FC3_DIR"/tests/[0-9]*_*.sql food-cost-v3/tests/[0-9]*_*.sql | sort -u); do
+# FIXED: run each test file ONCE
+# Old code listed the same dir twice (FC3_DIR/tests + food-cost-v3/tests)
+# because FC3_DIR == food-cost-v3, so every file ran twice -> duplicate key / buy already exists
+declare -A _seen=()
+for t in "$FC3_DIR"/tests/[0-9]*_*.sql food-cost-v3/tests/[0-9]*_*.sql; do
   [ -f "$t" ] || continue
   case "$t" in *00_stubs.sql) continue;; esac
+  _key="$(basename "$t")"
+  if [ -n "${_seen[$_key]:-}" ]; then echo ">> skipping duplicate $_key"; continue; fi
+  _seen[$_key]=1
   run_file "$t"
 done
 
