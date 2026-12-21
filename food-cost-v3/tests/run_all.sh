@@ -117,6 +117,9 @@ for t in "$FC3_DIR"/tests/[0-9]*_*.sql food-cost-v3/tests/[0-9]*_*.sql; do
   run_file "$t"
 done
 
+echo ">> failed checks"
+$PSQL -Atc "select 'FAIL | ' || name || case when message is null or message = '' then '' else ' | ' || regexp_replace(message, E'[\\r\\n]+', ' ', 'g') end from test.checks where not passed order by id;"
+
 echo ">> test summary"
 $PSQL -Atc "select test.summary();"
 
