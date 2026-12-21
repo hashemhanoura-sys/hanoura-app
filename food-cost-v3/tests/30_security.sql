@@ -1,5 +1,7 @@
 -- Permissions, tenant isolation, direct RPC/table access.
--- REVIEW ONLY - Phase 2 fix: cook recipe-cost expectation corrected + cook isolation fixed.
+-- Cook operational access uses safe tables and quantity-only views.
+-- Raw cost, price, supplier, invoice, currency, and exchange-rate
+-- data must remain chef-only.
 
 \set ON_ERROR_STOP on
 
@@ -45,14 +47,24 @@ perform test.eq('SEC cook sees no recipe cost snapshots', (select count(*) from 
 perform test.eq('SEC cook sees no recipe_current_cost view', (select count(*) from public.fc3_recipe_current_cost),0);
 perform test.eq('SEC cook sees no low_stock view', (select count(*) from public.fc3_low_stock),0);
 
--- OPERATIONAL: cook MUST see these to work - corrected expectation, not 0
+-- OPERATIONAL: cook sees safe tables and quantity-only views.
+-- Raw tables containing cost, price, supplier, invoice, currency,
+-- or exchange-rate data must remain chef-only.
 perform test.ok('SEC cook sees recipes (operational)', (select count(*) from public.fc3_recipes where kitchen_id=ka)>0);
 perform test.ok('SEC cook sees recipe lines (operational)', (select count(*) from public.fc3_recipe_lines where kitchen_id=ka)>0);
-perform test.ok('SEC cook sees balances (operational)', (select count(*) from public.fc3_item_balances where kitchen_id=ka)>0);
-perform test.ok('SEC cook sees movements (operational)', (select count(*) from public.fc3_movements where kitchen_id=ka)>0);
-perform test.ok('SEC cook sees purchases (operational)', (select count(*) from public.fc3_purchases where kitchen_id=ka)>0);
-perform test.ok('SEC cook sees purchase lines (operational)', (select count(*) from public.fc3_purchase_lines where kitchen_id=ka)>0);
 perform test.ok('SEC cook sees receipts (operational)', (select count(*) from public.fc3_receipts where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no raw balances (cost columns)', (select count(*) from public.fc3_item_balances where kitchen_id=ka),0);
+perform test.ok('SEC cook sees operational balances (quantities only)', (select count(*) from public.fc3_operational_balances where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no raw movements (cost columns)', (select count(*) from public.fc3_movements where kitchen_id=ka),0);
+perform test.ok('SEC cook sees operational movements (quantities only)', (select count(*) from public.fc3_operational_movements where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no raw purchases (supplier/invoice/currency)', (select count(*) from public.fc3_purchases where kitchen_id=ka),0);
+perform test.ok('SEC cook sees operational purchases (no supplier/invoice/currency)', (select count(*) from public.fc3_operational_purchases where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no raw purchase lines (price columns)', (select count(*) from public.fc3_purchase_lines where kitchen_id=ka),0);
+perform test.ok('SEC cook sees operational purchase lines (quantities only)', (select count(*) from public.fc3_operational_purchase_lines where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no raw receipt lines (cost column)', (select count(*) from public.fc3_receipt_lines where kitchen_id=ka),0);
+perform test.ok('SEC cook sees operational receipt lines (quantities only)', (select count(*) from public.fc3_operational_receipt_lines where kitchen_id=ka)>0);
+perform test.eq('SEC cook sees no kitchen B operational balances', (select count(*) from public.fc3_operational_balances where kitchen_id=kb),0);
+perform test.eq('SEC cook sees no kitchen B operational movements', (select count(*) from public.fc3_operational_movements where kitchen_id=kb),0);
 
 perform test.ok('SEC cook still sees items (common)', (select count(*) from public.fc3_items where kitchen_id=ka)>0);
 perform test.ok('SEC cook still sees own waste requests', (select count(*) from public.fc3_waste_requests where kitchen_id=ka and requested_by = auth.uid())>=0);
@@ -60,6 +72,7 @@ perform test.ok('SEC cook still sees own waste requests', (select count(*) from 
 perform test.login(outsider);
 perform test.throws('SEC non-member cannot submit waste', format('select public.fc3_submit_waste(%L,%L,%L,%L,1,%L)',ka,gen_random_uuid(),chk,'2025-02-01','other'),'%Not authorized%');
 perform test.eq('SEC non-member sees nothing', (select count(*) from public.fc3_items),0);
+perform test.eq('SEC non-member sees no operational balances', (select count(*) from public.fc3_operational_balances),0);
 
 perform test.admin();
 perform test.throws('SEC movement update blocked even for owner', 'update public.fc3_movements set qty_base=qty_base','%immutable%');
