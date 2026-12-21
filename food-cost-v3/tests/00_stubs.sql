@@ -59,12 +59,32 @@ grant usage, select on all sequences in schema test to anon, authenticated, serv
 alter default privileges in schema test grant usage, select on sequences to anon, authenticated, service_role;
 
 -- 5. login / logout
+-- IMPORTANT: login/logout must switch the actual PostgreSQL role,
+-- not only auth.uid(). Otherwise RLS and table/function grants are
+-- bypassed because the session remains postgres.
+-- SET ROLE persists for the session; SET LOCAL ROLE also overrides any
+-- previous SET LOCAL ROLE inside an explicit transaction or DO block.
 create or replace function test.login(p_user_id uuid) returns void language plpgsql volatile as $$
-begin perform set_config('test.auth_uid', p_user_id::text, false); end $$;
+begin
+  execute 'reset role';
+  perform set_config('test.auth_uid', p_user_id::text, false);
+  execute 'set role authenticated';
+  execute 'set local role authenticated';
+end $$;
 create or replace function test.login(p_user_id text) returns void language plpgsql volatile as $$
-begin perform set_config('test.auth_uid', p_user_id, false); end $$;
+begin
+  execute 'reset role';
+  perform set_config('test.auth_uid', p_user_id, false);
+  execute 'set role authenticated';
+  execute 'set local role authenticated';
+end $$;
 create or replace function test.logout() returns void language plpgsql volatile as $$
-begin perform set_config('test.auth_uid', '', false); end $$;
+begin
+  execute 'reset role';
+  perform set_config('test.auth_uid', '', false);
+  execute 'set role anon';
+  execute 'set local role anon';
+end $$;
 
 -- 6. Harness tables
 create table if not exists test.results (
@@ -178,9 +198,16 @@ create or replace function test.is_false(p_name text, p_value boolean) returns v
 begin perform test.ok(p_name, not coalesce(p_value,true)); end $$;
 
 -- 12. test.admin / chef / cook
+-- admin restores the session role (postgres in CI) for setup work.
 create or replace function test.admin() returns uuid language plpgsql volatile as $$
 declare v uuid := '11111111-1111-1111-1111-111111111111'::uuid;
-begin perform set_config('test.auth_uid', v::text, false); perform test.put('admin', v::text); return v; end $$;
+begin
+  execute 'reset role';
+  execute 'set local role none';
+  perform set_config('test.auth_uid', v::text, false);
+  perform test.put('admin', v::text);
+  return v;
+end $$;
 create or replace function test.chef() returns uuid language plpgsql volatile as $$
 declare v uuid := '22222222-2222-2222-2222-222222222222'::uuid;
 begin perform set_config('test.auth_uid', v::text, false); perform test.put('chef', v::text); return v; end $$;
