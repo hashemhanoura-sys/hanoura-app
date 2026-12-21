@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # food-cost-v3/tests/run_all.sh - FIXED: accepts FIXED schema + PGHOST=localhost for CI
-# Patch 05 is applied after the schema; patches 01-04 remain merged/skipped.
+# Patch 05 and patch 06 are applied after the schema.
+# Patches 01-04 remain merged/skipped.
 set -euo pipefail
 
-# --- CI Postgres connection defaults (GitHub Actions service) ---
-# In GitHub Actions postgres runs as a service on localhost:5432 via TCP, NOT via local socket.
+# --- CI Postgres connection defaults (【entity-GitHub¦canonical_name=GitHub】 Actions service) ---
+# In 【entity-GitHub¦canonical_name=GitHub】 Actions postgres runs as a service on localhost:5432 via TCP, NOT via local socket.
 export PGHOST="${PGHOST:-localhost}"
 export PGPORT="${PGPORT:-5432}"
 export PGUSER="${PGUSER:-postgres}"
@@ -20,6 +21,7 @@ fi
 
 DB="fc3_test_$$"
 echo ">> creating throw-away DB $DB on $PGHOST:$PGPORT as $PGUSER"
+
 PSQL="psql -v ON_ERROR_STOP=1 -X -q"
 $PSQL -d postgres -c "DROP DATABASE IF EXISTS \"$DB\";" || true
 $PSQL -d postgres -c "CREATE DATABASE \"$DB\";"
@@ -82,6 +84,18 @@ if [ -z "${PATCH05:-}" ]; then
 fi
 run_file "$PATCH05"
 
+PATCH06="$(find_file \
+  "$FC3_DIR/patch-06-cook-operational-read.sql" \
+  "$FC3_DIR/patches/patch-06-cook-operational-read.sql" \
+  "food-cost-v3/patch-06-cook-operational-read.sql" \
+  "food-cost-v3/patches/patch-06-cook-operational-read.sql" \
+  "patch-06-cook-operational-read.sql" || true)"
+if [ -z "${PATCH06:-}" ]; then
+  echo "MISSING: patch-06-cook-operational-read.sql"
+  exit 1
+fi
+run_file "$PATCH06"
+
 for p in \
   "patch-01" \
   "patch-02" \
@@ -117,10 +131,6 @@ for t in "$FC3_DIR"/tests/[0-9]*_*.sql food-cost-v3/tests/[0-9]*_*.sql; do
   run_file "$t"
 done
 
-echo ">> failed checks"
-$PSQL -Atc "select 'FAIL | ' || name || case when message is null or message = '' then '' else ' | ' || regexp_replace(message, E'[\\r\\n]+', ' ', 'g') end from test.checks where not passed order by id;"
-
 echo ">> test summary"
 $PSQL -Atc "select test.summary();"
-
 echo ">> ALL DONE"
