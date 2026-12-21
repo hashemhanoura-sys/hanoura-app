@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # food-cost-v3/tests/run_all.sh - FIXED: accepts FIXED schema + PGHOST=localhost for CI
-# Patch 05 and patch 06 are applied after the schema.
+# Patch 05, patch 06, and patch 07 are applied after the schema.
 # Patches 01-04 remain merged/skipped.
 set -euo pipefail
 
-# --- CI Postgres connection defaults (【entity-GitHub¦canonical_name=GitHub】 Actions service) ---
-# In 【entity-GitHub¦canonical_name=GitHub】 Actions postgres runs as a service on localhost:5432 via TCP, NOT via local socket.
+# --- CI Postgres connection defaults (GitHub Actions service) ---
+# In GitHub Actions postgres runs as a service on localhost:5432 via TCP, NOT via local socket.
 export PGHOST="${PGHOST:-localhost}"
 export PGPORT="${PGPORT:-5432}"
 export PGUSER="${PGUSER:-postgres}"
@@ -95,6 +95,18 @@ if [ -z "${PATCH06:-}" ]; then
   exit 1
 fi
 run_file "$PATCH06"
+
+PATCH07="$(find_file \
+  "$FC3_DIR/patch-07-operational-security-fix.sql" \
+  "$FC3_DIR/patches/patch-07-operational-security-fix.sql" \
+  "food-cost-v3/patch-07-operational-security-fix.sql" \
+  "food-cost-v3/patches/patch-07-operational-security-fix.sql" \
+  "patch-07-operational-security-fix.sql" || true)"
+if [ -z "${PATCH07:-}" ]; then
+  echo "MISSING: patch-07-operational-security-fix.sql"
+  exit 1
+fi
+run_file "$PATCH07"
 
 for p in \
   "patch-01" \
