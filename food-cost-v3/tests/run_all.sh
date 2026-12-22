@@ -155,6 +155,9 @@ for t in "$FC3_DIR"/tests/[0-9]*_*.sql food-cost-v3/tests/[0-9]*_*.sql; do
   run_file "$t"
 done
 
+echo ">> failed checks"
+$PSQL -Atc "select 'FAIL: ' || name || coalesce(' | ' || message, '') from test.checks where not passed order by name;"
+
 echo ">> test summary"
 $PSQL -Atc "select test.summary();"
 echo ">> ALL DONE"
