@@ -1,6 +1,6 @@
 -- Hanoura Kitchen Pro - Food Cost V3
 -- Patch 07: operational security fix
--- Version 3: no long comment separators.
+-- Version 4: purchasing role resolution fixed.
 -- Safe to re-run. Run after patch-06.
 
 begin;
@@ -149,7 +149,3 @@ revoke all on table public.fc3_operational_low_stock
 revoke insert, update, delete, truncate, references, trigger
   on table public.fc3_operational_low_stock
   from authenticated;
-grant select on table public.fc3_operational_low_stock
-  to authenticated, service_role;
-
-commit;
