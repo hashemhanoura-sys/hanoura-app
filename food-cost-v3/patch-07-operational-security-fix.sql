@@ -149,3 +149,31 @@ revoke all on table public.fc3_operational_low_stock
 revoke insert, update, delete, truncate, references, trigger
   on table public.fc3_operational_low_stock
   from authenticated;
+grant select on table public.fc3_operational_low_stock
+  to authenticated, service_role;
+
+-- 8) Resolve purchasing role as well as chef and cook.
+create or replace function public.fc3_role(p_kitchen_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $fc3_role$
+  select m.role
+  from public.members m
+  join public.kitchens k
+    on k.id = m.kitchen_id
+  where m.user_id = auth.uid()
+    and m.kitchen_id = p_kitchen_id
+    and k.active is true
+    and m.role in ('chef', 'cook', 'purchasing')
+  limit 1
+$fc3_role$;
+
+revoke all on function public.fc3_role(uuid)
+  from public, anon;
+grant execute on function public.fc3_role(uuid)
+  to authenticated;
+
+commit;
