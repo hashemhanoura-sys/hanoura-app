@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # food-cost-v3/tests/run_all.sh - FIXED: accepts FIXED schema + PGHOST=localhost for CI
-# Patch 05, patch 06, patch 07, patch 08, patch 09, and patch 10 are applied after the schema.
+# Patch 05, patch 06, patch 07, patch 08, patch 09, patch 10, and patch 11 are applied after the schema.
 # Patches 01-04 remain merged/skipped.
 set -euo pipefail
 
@@ -143,6 +143,18 @@ if [ -z "${PATCH10:-}" ]; then
   exit 1
 fi
 run_file "$PATCH10"
+
+PATCH11="$(find_file \
+  "$FC3_DIR/patch-11-daily-orders.sql" \
+  "$FC3_DIR/patches/patch-11-daily-orders.sql" \
+  "food-cost-v3/patch-11-daily-orders.sql" \
+  "food-cost-v3/patches/patch-11-daily-orders.sql" \
+  "patch-11-daily-orders.sql" || true)"
+if [ -z "${PATCH11:-}" ]; then
+  echo "MISSING: patch-11-daily-orders.sql"
+  exit 1
+fi
+run_file "$PATCH11"
 
 for p in \
   "patch-01" \
