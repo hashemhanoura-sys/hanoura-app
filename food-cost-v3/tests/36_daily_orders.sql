@@ -49,7 +49,7 @@ insert into public.fc3_items (
   'DAILY-TEST-001',
   'Daily Test Chicken',
   'meats',
-  'kg',
+  'g',
   null,
   100,
   0,
@@ -73,7 +73,7 @@ insert into public.fc3_item_units (
   'd1000000-0000-0000-0000-00000000000a',
   'case',
   'Case 10 kg',
-  10,
+  10000,
   true,
   false,
   true
